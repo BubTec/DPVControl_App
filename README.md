@@ -46,12 +46,31 @@ The app features 6 main screens:
 
 ## 🔧 Building the Project
 
+### Quick Start (Complete Build + Sign)
+```bash
+# 1. Build unsigned APK
+.\gradlew.bat assembleRelease
+
+# 2. Set environment (Windows)
+$env:ANDROID_HOME="${env:LOCALAPPDATA}\Android\Sdk"
+
+# 3. Create keystore (one-time)
+keytool -genkey -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+
+# 4. Sign APK
+& "${env:ANDROID_HOME}\build-tools\33.0.1\apksigner.bat" sign --ks debug.keystore --ks-key-alias androiddebugkey --ks-pass pass:android --key-pass pass:android --out app-release-final.apk app\build\outputs\apk\release\app-release-unsigned.apk
+
+# 5. Install on device
+adb install app-release-final.apk
+```
+
 ### Option 1: Android Studio (Recommended)
 1. Open Android Studio
 2. Select "Open an existing project"
 3. Navigate to the project directory
 4. Wait for Gradle sync to complete
 5. Click "Build" → "Build Bundle(s) / APK(s)" → "Build APK(s)"
+6. Sign the APK using the commands above
 
 ### Option 2: Command Line
 ```bash
@@ -63,10 +82,12 @@ The app features 6 main screens:
 ```
 
 ### Build Output
-The APK will be generated at:
+The unsigned APK will be generated at:
 ```
 app/build/outputs/apk/release/app-release-unsigned.apk
 ```
+
+**Note**: The unsigned APK cannot be installed directly. You need to sign it first (see Installation section below).
 
 ## 📦 Dependencies
 
@@ -152,17 +173,59 @@ app/
 
 ## 🚀 Installation
 
-### Development Installation
-1. Enable "Developer Options" on your Android device
-2. Enable "USB Debugging"
-3. Connect device via USB
-4. Run `adb install app-release-unsigned.apk`
+### APK Signing (Required)
+The build process generates an unsigned APK that must be signed before installation:
 
-### Production Installation
-For production use, sign the APK with your keystore:
+#### Option 1: Automatic Signing (Recommended)
 ```bash
-jarsigner -verbose -sigalg SHA1withRSA -digestalg SHA1 -keystore your-keystore.jks app-release-unsigned.apk your-alias
+# Set environment variables
+$env:ANDROID_HOME="${env:LOCALAPPDATA}\Android\Sdk"
+
+# Create debug keystore (one-time setup)
+keytool -genkey -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+
+# Sign the APK
+& "${env:ANDROID_HOME}\build-tools\33.0.1\apksigner.bat" sign --ks debug.keystore --ks-key-alias androiddebugkey --ks-pass pass:android --key-pass pass:android --out app-release-final.apk app\build\outputs\apk\release\app-release-unsigned.apk
+
+# Verify signature
+& "${env:ANDROID_HOME}\build-tools\33.0.1\apksigner.bat" verify --verbose app-release-final.apk
 ```
+
+#### Option 2: Manual Signing
+```bash
+# Create your own keystore
+keytool -genkey -v -keystore my-release-key.jks -keyalg RSA -keysize 2048 -validity 10000 -alias my-key-alias
+
+# Sign with jarsigner (legacy method)
+jarsigner -verbose -sigalg SHA1withRSA -digestalg SHA1 -keystore my-release-key.jks app-release-unsigned.apk my-key-alias
+
+# Optimize with zipalign
+& "${env:ANDROID_HOME}\build-tools\33.0.1\zipalign.exe" -v 4 app-release-unsigned.apk app-release-signed.apk
+```
+
+### Device Installation
+
+#### Option 1: ADB Installation (Recommended)
+```bash
+# Install via ADB
+adb install app-release-final.apk
+
+# Or force reinstall if already installed
+adb install -r app-release-final.apk
+```
+
+#### Option 2: Direct Installation
+1. Copy `app-release-final.apk` to your Android device
+2. Enable "Developer Options" on your Android device
+3. Enable "Install unknown apps" for your file manager
+4. Tap the APK file and follow installation prompts
+
+### Current Build Information
+- **Latest APK**: `app-release-final.apk`
+- **Size**: ~7.0 MB (7,043,046 bytes)
+- **Signature**: Multi-schema (v1, v2, v3) for maximum compatibility
+- **Min Android Version**: 5.0 (API 21)
+- **Target Android Version**: 14 (API 34)
 
 ## 🔍 Troubleshooting
 
@@ -171,11 +234,41 @@ jarsigner -verbose -sigalg SHA1withRSA -digestalg SHA1 -keystore your-keystore.j
 2. **Android SDK**: Verify Android SDK path in local.properties
 3. **Gradle Sync**: Clean and rebuild if sync fails
 4. **Dependencies**: Check internet connection for dependency downloads
+5. **Gradle Wrapper Issues**: Use direct Gradle installation if wrapper fails
+
+### APK Signing Issues
+1. **"Invalid APK" Error**: APK must be signed before installation
+2. **Keystore Not Found**: Create debug keystore as shown in installation section
+3. **Permission Denied**: Ensure Android SDK build-tools are properly installed
+4. **Signature Verification Failed**: Use modern apksigner instead of jarsigner
+
+### Installation Issues
+1. **"App not installed"**: Check Android version compatibility (min API 21)
+2. **"Unknown sources blocked"**: Enable "Install unknown apps" in settings
+3. **"Parsing error"**: APK may be corrupted during transfer, re-download
+4. **Architecture mismatch**: Very rare, try rebuilding APK
 
 ### Runtime Issues
 1. **Network Connection**: Verify device is connected to DPV WiFi network
 2. **API Endpoint**: Confirm correct IP address in API configuration
 3. **Permissions**: Ensure INTERNET permission is granted
+4. **App Crashes**: Check Android version compatibility and available memory
+
+### Build Environment Setup
+```bash
+# Verify Java installation
+java -version
+
+# Verify Android SDK
+echo $env:ANDROID_HOME
+
+# Verify Gradle
+gradle --version
+
+# Clean build if issues persist
+.\gradlew.bat clean
+.\gradlew.bat assembleRelease
+```
 
 ## 📝 Version History
 
