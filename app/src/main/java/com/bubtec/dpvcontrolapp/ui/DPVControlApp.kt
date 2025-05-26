@@ -136,15 +136,110 @@ fun DataScreen() {
 }
 
 
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.github.mikephil.charting.charts.LineChart
+import com.github.mikephil.charting.components.XAxis
+import com.github.mikephil.charting.data.Entry
+import com.github.mikephil.charting.data.LineData
+import com.github.mikephil.charting.data.LineDataSet
+import androidx.compose.ui.viewinterop.AndroidView
+
 @Composable
 fun ChartsScreen() {
-    Text("Charts Screen - to be implemented")
+    // Sample data for chart
+    val entries = listOf(
+        Entry(0f, 1f),
+        Entry(1f, 3f),
+        Entry(2f, 2f),
+        Entry(3f, 5f),
+        Entry(4f, 4f)
+    )
+
+    val dataSet = LineDataSet(entries, "Sample Data")
+    dataSet.color = android.graphics.Color.BLUE
+    dataSet.valueTextColor = android.graphics.Color.BLACK
+
+    val lineData = LineData(dataSet)
+
+    AndroidView(
+        factory = { context ->
+            LineChart(context).apply {
+                this.data = lineData
+                this.description.isEnabled = false
+                this.xAxis.position = XAxis.XAxisPosition.BOTTOM
+                this.axisRight.isEnabled = false
+                this.invalidate()
+            }
+        },
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(300.dp)
+            .padding(16.dp)
+    )
 }
+
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.bubtec.dpvcontrolapp.api.DPVControlApi
+import kotlinx.coroutines.launch
 
 @Composable
 fun RemoteControlScreen() {
-    Text("Remote Control Screen - to be implemented")
+    val api = remember { DPVControlApi.create() }
+    var motorOn by remember { mutableStateOf(false) }
+    var lampOn by remember { mutableStateOf(false) }
+    var errorMessage by remember { mutableStateOf<String?>(null) }
+    val coroutineScope = rememberCoroutineScope()
+
+    Column(modifier = Modifier.padding(16.dp)) {
+        Text("Remote Control", style = MaterialTheme.typography.titleLarge)
+        Spacer(modifier = Modifier.height(16.dp))
+
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Button(onClick = {
+                coroutineScope.launch {
+                    try {
+                        api.toggleMotor()
+                        motorOn = !motorOn
+                        errorMessage = null
+                    } catch (e: Exception) {
+                        errorMessage = "Failed to toggle motor: ${e.message}"
+                    }
+                }
+            }) {
+                Text(if (motorOn) "Motor ON" else "Motor OFF")
+            }
+
+            Button(onClick = {
+                coroutineScope.launch {
+                    try {
+                        api.toggleLamp()
+                        lampOn = !lampOn
+                        errorMessage = null
+                    } catch (e: Exception) {
+                        errorMessage = "Failed to toggle lamp: ${e.message}"
+                    }
+                }
+            }) {
+                Text(if (lampOn) "Lamp ON" else "Lamp OFF")
+            }
+        }
+
+        if (errorMessage != null) {
+            Spacer(modifier = Modifier.height(16.dp))
+            Text(errorMessage!!, color = MaterialTheme.colorScheme.error)
+        }
+    }
 }
+
 
 @Composable
 fun SettingsScreen() {

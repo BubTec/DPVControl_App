@@ -24,6 +24,12 @@ interface DPVControlApi {
     @GET("/api/status")
     suspend fun getStatus(): StatusResponse
 
+    @GET("/api/motor/toggle")
+    suspend fun toggleMotor(): Unit
+
+    @GET("/api/lamp/toggle")
+    suspend fun toggleLamp(): Unit
+
     companion object {
         private const val BASE_URL = "http://4.3.2.1"
 
