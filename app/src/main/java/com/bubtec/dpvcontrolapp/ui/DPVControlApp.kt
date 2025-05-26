@@ -56,7 +56,37 @@ fun DPVControlApp() {
 // Placeholder composables for each tab
 @Composable
 fun StatusScreen() {
-    Text("Status Screen - to be implemented")
+    val api = remember { DPVControlApi.create() }
+    var status by remember { mutableStateOf<StatusResponse?>(null) }
+    var errorMessage by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(Unit) {
+        try {
+            status = api.getStatus()
+            errorMessage = null
+        } catch (e: Exception) {
+            errorMessage = "Failed to load status: ${e.message}"
+        }
+    }
+
+    if (errorMessage != null) {
+        Text(errorMessage!!)
+    } else if (status == null) {
+        Text("Loading status...")
+    } else {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text("Uptime: ${status!!.uptime} s")
+            Text("Battery Voltage: ${status!!.batteryVoltage} V")
+            Text("Battery Level: ${status!!.batteryLevel} %")
+            Text("Motor Temperature: ${status!!.tempMotor} °C")
+            Text("Mosfet Temperature: ${status!!.tempMosfet} °C")
+            Text("Current: ${status!!.current} A")
+            Text("RPM: ${status!!.rpm}")
+            Text("Duty Cycle: ${status!!.dutyCycle} %")
+            Text("Leak Sensor State: ${status!!.leakSensorState}")
+            Text("LED State: ${status!!.ledState}")
+        }
+    }
 }
 
 @Composable
