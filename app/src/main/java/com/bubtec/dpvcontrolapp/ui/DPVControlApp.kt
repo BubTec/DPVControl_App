@@ -89,10 +89,52 @@ fun StatusScreen() {
     }
 }
 
+package com.bubtec.dpvcontrolapp.ui
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.bubtec.dpvcontrolapp.api.DPVControlApi
+import com.bubtec.dpvcontrolapp.api.StatusResponse
+import kotlinx.coroutines.launch
+
 @Composable
 fun DataScreen() {
-    Text("Data Screen - to be implemented")
+    val api = remember { DPVControlApi.create() }
+    var dataList by remember { mutableStateOf<List<String>>(emptyList()) }
+    var errorMessage by remember { mutableStateOf<String?>(null) }
+    val coroutineScope = rememberCoroutineScope()
+
+    LaunchedEffect(Unit) {
+        coroutineScope.launch {
+            try {
+                // Placeholder: Replace with actual API call for data list
+                // For now, simulate with dummy data
+                dataList = listOf("Data item 1", "Data item 2", "Data item 3")
+                errorMessage = null
+            } catch (e: Exception) {
+                errorMessage = "Failed to load data: ${e.message}"
+            }
+        }
+    }
+
+    if (errorMessage != null) {
+        Text(errorMessage!!, modifier = Modifier.padding(16.dp))
+    } else if (dataList.isEmpty()) {
+        Text("Loading data...", modifier = Modifier.padding(16.dp))
+    } else {
+        LazyColumn(modifier = Modifier.padding(16.dp)) {
+            items(dataList) { item ->
+                Text(item, modifier = Modifier.padding(vertical = 4.dp))
+            }
+        }
+    }
 }
+
 
 @Composable
 fun ChartsScreen() {
