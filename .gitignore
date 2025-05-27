@@ -110,3 +110,4 @@ gradle-*/
 jdk-*/
 
 output.json 
+/temp_apk
