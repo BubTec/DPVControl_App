@@ -10,6 +10,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -20,41 +21,46 @@ import com.github.mikephil.charting.data.Entry
 import com.github.mikephil.charting.data.LineData
 import com.github.mikephil.charting.data.LineDataSet
 import kotlinx.coroutines.launch
+import com.bubtec.dpvcontrolapp.ui.theme.DarkBlueColorScheme
+import com.bubtec.dpvcontrolapp.wifi.WifiConnectionManager
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import com.bubtec.dpvcontrolapp.ui.screens.ControlScreen
+import com.bubtec.dpvcontrolapp.ui.screens.HomeScreen
+import com.bubtec.dpvcontrolapp.ui.screens.SettingsScreen
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DPVControlApp() {
-    val tabs = listOf("Status", "Data", "Sessions", "Remote", "Settings", "Info")
-    var selectedTabIndex by remember { mutableStateOf(0) }
-
-    Scaffold(
-        topBar = {
-            CenterAlignedTopAppBar(
-                title = { Text("DPVControl v2.0") },
-                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer
-                )
-            )
-        }
-    ) { padding ->
-        Column(modifier = Modifier.padding(padding)) {
-            TabRow(selectedTabIndex = selectedTabIndex) {
-                tabs.forEachIndexed { index, title ->
-                    Tab(
-                        selected = selectedTabIndex == index,
-                        onClick = { selectedTabIndex = index },
-                        text = { Text(title) }
-                    )
+fun DPVControlApp(wifiManager: WifiConnectionManager) {
+    val navController = rememberNavController()
+    var isConnected by remember { mutableStateOf(false) }
+    
+    MaterialTheme(
+        colorScheme = DarkBlueColorScheme
+    ) {
+        Scaffold(
+            bottomBar = { BottomNavigation(navController) }
+        ) { paddingValues ->
+            Column(modifier = Modifier.padding(paddingValues)) {
+                NavHost(navController = navController, startDestination = "home") {
+                    composable("home") {
+                        HomeScreen(
+                            navController = navController,
+                            wifiManager = wifiManager,
+                            onConnectionStatusChanged = { isConnected = it }
+                        )
+                    }
+                    composable("control") {
+                        ControlScreen(
+                            navController = navController,
+                            wifiManager = wifiManager,
+                            isConnected = isConnected
+                        )
+                    }
+                    composable("settings") {
+                        SettingsScreen(navController = navController)
+                    }
                 }
-            }
-            Spacer(modifier = Modifier.height(8.dp))
-            when (selectedTabIndex) {
-                0 -> StatusScreen()
-                1 -> DataScreen()
-                2 -> SessionsScreen()
-                3 -> RemoteControlScreen()
-                4 -> SettingsScreen()
-                5 -> InfoScreen()
             }
         }
     }
@@ -66,10 +72,15 @@ fun StatusScreen() {
     var status by remember { mutableStateOf<SystemStatus?>(null) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var isLoading by remember { mutableStateOf(true) }
+    val context = LocalContext.current
+    val wifiManager = remember { WifiConnectionManager(context) }
+    val wifiState by wifiManager.connectionState.collectAsState()
 
     LaunchedEffect(Unit) {
         try {
             status = api.getStatus()
+            val settings = api.getSettings()
+            wifiManager.setTargetSsid(settings.wifiSSID)
             errorMessage = null
         } catch (e: Exception) {
             errorMessage = "Failed to load status: ${e.message}"
@@ -82,8 +93,17 @@ fun StatusScreen() {
         modifier = Modifier
             .fillMaxSize()
             .padding(16.dp)
-            .verticalScroll(rememberScrollState())
     ) {
+        WifiStatusCard(
+            connectionState = wifiState,
+            targetSsid = status?.settings?.wifiSSID ?: "DPV_AP",
+            onConnectClick = {
+                status?.settings?.wifiSSID?.let { ssid ->
+                    wifiManager.connectToNetwork(ssid)
+                }
+            }
+        )
+
         if (isLoading) {
             Box(
                 modifier = Modifier.fillMaxWidth(),
@@ -93,7 +113,6 @@ fun StatusScreen() {
             }
         } else if (errorMessage != null) {
             Card(
-                modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)
             ) {
                 Text(
@@ -236,7 +255,7 @@ fun DataPointCard(dataPoint: DataPoint) {
                     DataPointItem("Current", "${dataPoint.current}A")
                 }
                 Column(modifier = Modifier.weight(1f)) {
-                    DataPointItem("RPM", "${dataPoint.rpm.toInt()}")
+                    DataPointItem("eRPM", "${dataPoint.eRPM.toInt()}")
                     DataPointItem("Duty Cycle", "${dataPoint.dutyCycle}%")
                     DataPointItem("Temperature", "${dataPoint.temperature}°C")
                     DataPointItem("Humidity", "${dataPoint.humidity}%")
@@ -333,55 +352,83 @@ fun SessionsScreen() {
 fun SessionCard(session: SessionInfo, api: DPVControlApi) {
     val coroutineScope = rememberCoroutineScope()
     var isDownloading by remember { mutableStateOf(false) }
+    var isExportingCsv by remember { mutableStateOf(false) }
 
     Card(modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = session.displayName,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    text = session.filename,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                if (session.isCurrent) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Current Session",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary
+                        text = session.displayName,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
                     )
+                    Text(
+                        text = session.filename,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    if (session.isCurrent) {
+                        Text(
+                            text = "Current Session",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
                 }
-            }
-            
-            Button(
-                onClick = {
-                    coroutineScope.launch {
-                        isDownloading = true
-                        try {
-                            val data = api.getSessionData(session.filename)
-                            // Here you could save the data or show it in a dialog
-                        } catch (e: Exception) {
-                            // Handle error
-                        } finally {
-                            isDownloading = false
+                
+                Row {
+                    Button(
+                        onClick = {
+                            coroutineScope.launch {
+                                isDownloading = true
+                                try {
+                                    val data = api.getSessionData(session.filename)
+                                    // Hier könnten Sie die Daten speichern oder in einem Dialog anzeigen
+                                } catch (e: Exception) {
+                                    // Fehler behandeln
+                                } finally {
+                                    isDownloading = false
+                                }
+                            }
+                        },
+                        enabled = !isDownloading && !isExportingCsv,
+                        modifier = Modifier.padding(end = 8.dp)
+                    ) {
+                        if (isDownloading) {
+                            CircularProgressIndicator(modifier = Modifier.size(16.dp))
+                        } else {
+                            Text("Download")
                         }
                     }
-                },
-                enabled = !isDownloading
-            ) {
-                if (isDownloading) {
-                    CircularProgressIndicator(modifier = Modifier.size(16.dp))
-                } else {
-                    Text("Download")
+                    
+                    Button(
+                        onClick = {
+                            coroutineScope.launch {
+                                isExportingCsv = true
+                                try {
+                                    val csvData = api.getSessionCsv(session.filename)
+                                    // Hier könnten Sie die CSV-Daten speichern oder teilen
+                                } catch (e: Exception) {
+                                    // Fehler behandeln
+                                } finally {
+                                    isExportingCsv = false
+                                }
+                            }
+                        },
+                        enabled = !isDownloading && !isExportingCsv,
+                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary)
+                    ) {
+                        if (isExportingCsv) {
+                            CircularProgressIndicator(modifier = Modifier.size(16.dp))
+                        } else {
+                            Text("Export CSV")
+                        }
+                    }
                 }
             }
         }
@@ -418,7 +465,11 @@ fun RemoteControlScreen() {
                         onClick = {
                             coroutineScope.launch {
                                 try {
-                                    val response = api.controlMotor(MotorControlRequest("speed_up"))
+                                    val response = api.controlMotor(MotorControlRequest(
+                                        action = "speed_up", 
+                                        enabled = true,
+                                        speed = motorSpeed + 10
+                                    ))
                                     motorSpeed = response.currentSpeed ?: 0
                                     errorMessage = null
                                 } catch (e: Exception) {
@@ -434,7 +485,11 @@ fun RemoteControlScreen() {
                         onClick = {
                             coroutineScope.launch {
                                 try {
-                                    val response = api.controlMotor(MotorControlRequest("speed_down"))
+                                    val response = api.controlMotor(MotorControlRequest(
+                                        action = "speed_down",
+                                        enabled = true,
+                                        speed = motorSpeed - 10
+                                    ))
                                     motorSpeed = response.currentSpeed ?: 0
                                     errorMessage = null
                                 } catch (e: Exception) {
@@ -450,7 +505,10 @@ fun RemoteControlScreen() {
                         onClick = {
                             coroutineScope.launch {
                                 try {
-                                    val response = api.controlMotor(MotorControlRequest("emergency_stop"))
+                                    val response = api.controlMotor(MotorControlRequest(
+                                        action = "emergency_stop",
+                                        enabled = false
+                                    ))
                                     motorSpeed = response.currentSpeed ?: 0
                                     errorMessage = null
                                 } catch (e: Exception) {
@@ -489,7 +547,11 @@ fun RemoteControlScreen() {
                     onClick = {
                         coroutineScope.launch {
                             try {
-                                api.controlLamp(LampControlRequest(lampLevel))
+                                val isEnabled = lampLevel > 0
+                                api.controlLamp(LampControlRequest(
+                                    level = lampLevel,
+                                    enabled = isEnabled
+                                ))
                                 errorMessage = null
                             } catch (e: Exception) {
                                 errorMessage = "Lamp control failed: ${e.message}"
@@ -550,20 +612,43 @@ fun SettingsScreen() {
         ) {
             Text("Settings", style = MaterialTheme.typography.headlineSmall)
             
-            Button(
-                onClick = {
-                    coroutineScope.launch {
-                        try {
-                            api.restoreDefaultSettings()
-                            settings = api.getSettings() // Reload settings
-                            errorMessage = null
-                        } catch (e: Exception) {
-                            errorMessage = "Failed to restore defaults: ${e.message}"
+            Row {
+                Button(
+                    onClick = {
+                        coroutineScope.launch {
+                            try {
+                                api.restoreDefaultSettings()
+                                settings = api.getSettings() // Reload settings
+                                errorMessage = null
+                            } catch (e: Exception) {
+                                errorMessage = "Failed to restore defaults: ${e.message}"
+                            }
                         }
-                    }
+                    },
+                    modifier = Modifier.padding(end = 8.dp)
+                ) {
+                    Text("Restore Defaults")
                 }
-            ) {
-                Text("Restore Defaults")
+                
+                Button(
+                    onClick = {
+                        coroutineScope.launch {
+                            try {
+                                val response = api.rebootSystem()
+                                if (response.success) {
+                                    errorMessage = "System is rebooting..."
+                                } else {
+                                    errorMessage = "Reboot failed: ${response.message}"
+                                }
+                            } catch (e: Exception) {
+                                errorMessage = "Reboot failed: ${e.message}"
+                            }
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.tertiary)
+                ) {
+                    Text("Reboot System")
+                }
             }
         }
 
@@ -730,6 +815,39 @@ fun DropdownMenuBox(
                         expanded = false
                     }
                 )
+            }
+        }
+    }
+}
+
+@Composable
+fun WifiStatusCard(
+    connectionState: WifiConnectionManager.ConnectionState,
+    targetSsid: String,
+    onConnectClick: () -> Unit
+) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text("WiFi Status", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Spacer(modifier = Modifier.height(16.dp))
+            
+            when (connectionState) {
+                WifiConnectionManager.ConnectionState.Connected -> {
+                    Text("Connected to $targetSsid")
+                }
+                WifiConnectionManager.ConnectionState.Connecting -> {
+                    Text("Connecting to $targetSsid")
+                }
+                WifiConnectionManager.ConnectionState.Disconnected -> {
+                    Text("Disconnected from $targetSsid")
+                }
+            }
+            
+            Button(
+                onClick = onConnectClick,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Connect to $targetSsid")
             }
         }
     }

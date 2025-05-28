@@ -5,6 +5,10 @@ import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
+import android.content.Context
+import android.net.wifi.WifiManager
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 
 // Data classes for API responses
 
@@ -28,7 +32,7 @@ data class DataPoint(
     val batteryVoltage: Float,
     val current: Float,
     val avgMotorCurrent: Float,
-    val rpm: Float,
+    val eRPM: Float,
     val dutyCycle: Float,
     val temperature: Float,
     val humidity: Float,
@@ -100,19 +104,79 @@ data class VersionResponse(
 )
 
 data class MotorControlRequest(
-    val action: String,
-    val speed: Int? = null
+    val action: String? = null,
+    val speed: Int? = null,
+    val enabled: Boolean = false
 )
 
 data class LampControlRequest(
-    val level: Int
+    val level: Int,
+    val enabled: Boolean = true
 )
 
 data class BeeperRequest(
     val enabled: Boolean
 )
 
-interface DPVControlApi {
+class DPVControlApi private constructor(context: Context) {
+    private val _baseUrl = MutableStateFlow("http://192.168.4.1/")
+    val baseUrl: StateFlow<String> = _baseUrl
+
+    private val logging = HttpLoggingInterceptor().apply {
+        setLevel(HttpLoggingInterceptor.Level.BODY)
+    }
+
+    private val client = OkHttpClient.Builder()
+        .addInterceptor(logging)
+        .build()
+
+    private var retrofit = createRetrofit()
+
+    private fun createRetrofit(): Retrofit {
+        return Retrofit.Builder()
+            .baseUrl(baseUrl.value)
+            .client(client)
+            .addConverterFactory(GsonConverterFactory.create())
+            .build()
+    }
+
+    fun updateBaseUrl(newUrl: String) {
+        _baseUrl.value = newUrl
+        retrofit = createRetrofit()
+    }
+
+    private val api: DPVControlApiService by lazy {
+        retrofit.create(DPVControlApiService::class.java)
+    }
+
+    suspend fun getStatus() = api.getStatus()
+    suspend fun getData(count: Int? = null, range: String? = null) = api.getData(count, range)
+    suspend fun getTripLog() = api.getTripLog()
+    suspend fun getSettings() = api.getSettings()
+    suspend fun updateSettings(settings: DeviceSettings) = api.updateSettings(settings)
+    suspend fun restoreDefaultSettings() = api.restoreDefaultSettings()
+    suspend fun updateBeeper(request: BeeperRequest) = api.updateBeeper(request)
+    suspend fun getSessions() = api.getSessions()
+    suspend fun getSessionData(session: String) = api.getSessionData(session)
+    suspend fun controlMotor(request: MotorControlRequest) = api.controlMotor(request)
+    suspend fun controlLamp(request: LampControlRequest) = api.controlLamp(request)
+    suspend fun getVersion() = api.getVersion()
+    suspend fun deleteAllSessions() = api.deleteAllSessions()
+    suspend fun rebootSystem() = api.rebootSystem()
+    suspend fun getSessionCsv(session: String) = api.getSessionCsv(session)
+
+    companion object {
+        @Volatile private var instance: DPVControlApi? = null
+
+        fun getInstance(context: Context): DPVControlApi {
+            return instance ?: synchronized(this) {
+                instance ?: DPVControlApi(context).also { instance = it }
+            }
+        }
+    }
+}
+
+interface DPVControlApiService {
     @GET("/api/status")
     suspend fun getStatus(): SystemStatus
 
@@ -155,23 +219,9 @@ interface DPVControlApi {
     @POST("/api/delete-all-sessions")
     suspend fun deleteAllSessions(): ApiResponse
 
-    companion object {
-        private const val BASE_URL = "http://4.3.2.1/"
+    @POST("/api/reboot")
+    suspend fun rebootSystem(): ApiResponse
 
-        fun create(): DPVControlApi {
-            val logging = HttpLoggingInterceptor()
-            logging.setLevel(HttpLoggingInterceptor.Level.BODY)
-
-            val client = OkHttpClient.Builder()
-                .addInterceptor(logging)
-                .build()
-
-            val retrofit = Retrofit.Builder()
-                .baseUrl(BASE_URL)
-                .client(client)
-                .addConverterFactory(GsonConverterFactory.create())
-                .build()
-            return retrofit.create(DPVControlApi::class.java)
-        }
-    }
+    @GET("/api/session-csv")
+    suspend fun getSessionCsv(@Query("session") session: String): String
 }

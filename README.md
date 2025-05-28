@@ -118,6 +118,8 @@ app/build/outputs/apk/release/app-release-unsigned.apk
 
 The app integrates with the DPV Control API v1.0.0:
 
+**API Specification:** [DPVControl API Specification](https://github.com/BubTec/DPVControl/blob/production_repo/api-specification.yaml)
+
 ### Base Configuration
 ```kotlin
 // Default API endpoint

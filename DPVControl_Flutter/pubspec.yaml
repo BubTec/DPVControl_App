@@ -1,0 +1,40 @@
+name: dpvcontrol_flutter
+description: Flutter app for controlling DPV (Diver Propulsion Vehicle) systems
+version: 1.0.0+1
+
+environment:
+  sdk: ">=2.19.0 <3.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.5
+  http: ^0.13.5
+  provider: ^6.0.5
+  shared_preferences: ^2.1.0
+  fl_chart: ^0.62.0
+  flutter_svg: ^2.0.5
+  retrofit: ^4.0.1
+  json_annotation: ^4.8.1
+  dio: ^5.1.2
+  connectivity_plus: ^4.0.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  build_runner: ^2.3.3
+  json_serializable: ^6.6.2
+  retrofit_generator: ^7.0.1
+  flutter_lints: ^2.0.1
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/images/
+  
+  fonts:
+    - family: Roboto
+      fonts:
+        - asset: assets/fonts/Roboto-Regular.ttf
+        - asset: assets/fonts/Roboto-Bold.ttf
+          weight: 700 
