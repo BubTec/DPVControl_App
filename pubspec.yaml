@@ -9,6 +9,12 @@ dependencies:
   flutter:
     sdk: flutter
   cupertino_icons: ^1.0.5
+  provider: ^6.0.5
+  shared_preferences: ^2.2.0
+  fl_chart: ^0.63.0
+  intl: ^0.18.1
+  flutter_bluetooth_serial: ^0.4.0
+  permission_handler: ^10.4.3
 
 dev_dependencies:
   flutter_test:
