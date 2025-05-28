@@ -9,7 +9,7 @@ enum DpvConnectionState {
 
 class ConnectionStateModel extends ChangeNotifier {
   DpvConnectionState _connectionState = DpvConnectionState.disconnected;
-  String _targetSsid = "DPVControl";
+  String _targetSsid = 'DPVControl';
   bool _isWifiAvailable = false;
 
   DpvConnectionState get connectionState => _connectionState;
