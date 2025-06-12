@@ -33,7 +33,14 @@ class DPVModel {
   // Connection info
   final bool isConnected;
   final String deviceAddress;
+  final String deviceName;
   final String firmwareVersion;
+
+  // Additional sensor info
+  final double depth;
+
+  final double? _batteryPercentage;
+  final double? _speed;
   
   DPVModel({
     this.status = 'unknown',
@@ -61,11 +68,17 @@ class DPVModel {
     this.humidity = 0.0,
     this.isConnected = false,
     this.deviceAddress = '',
+    this.deviceName = '',
     this.firmwareVersion = '0.0.0',
-  });
+    this.depth = 0.0,
+    double? batteryPercentage,
+    double? speed,
+  })  : _batteryPercentage = batteryPercentage,
+        _speed = speed;
   
   // Computed properties
   double get batteryPercentage {
+    if (_batteryPercentage != null) return _batteryPercentage!;
     // Assuming 48V nominal, 42V empty, 54V full
     if (batteryVoltage <= 42.0) return 0.0;
     if (batteryVoltage >= 54.0) return 100.0;
@@ -73,6 +86,7 @@ class DPVModel {
   }
   
   double get speed {
+    if (_speed != null) return _speed!;
     // Convert RPM to approximate speed (this would need calibration)
     return rpm / 1000.0; // Simplified conversion
   }
@@ -103,7 +117,11 @@ class DPVModel {
     double? humidity,
     bool? isConnected,
     String? deviceAddress,
+    String? deviceName,
     String? firmwareVersion,
+    double? depth,
+    double? batteryPercentage,
+    double? speed,
   }) {
     return DPVModel(
       status: status ?? this.status,
@@ -131,7 +149,11 @@ class DPVModel {
       humidity: humidity ?? this.humidity,
       isConnected: isConnected ?? this.isConnected,
       deviceAddress: deviceAddress ?? this.deviceAddress,
+      deviceName: deviceName ?? this.deviceName,
       firmwareVersion: firmwareVersion ?? this.firmwareVersion,
+      depth: depth ?? this.depth,
+      batteryPercentage: batteryPercentage ?? _batteryPercentage,
+      speed: speed ?? _speed,
     );
   }
   
@@ -160,6 +182,10 @@ class DPVModel {
       rpm: (json['rpm'] ?? 0).toDouble(),
       temperature: (json['temperature'] ?? 0).toDouble(),
       humidity: (json['humidity'] ?? 0).toDouble(),
+      deviceName: json['deviceName'] ?? '',
+      depth: (json['depth'] ?? 0).toDouble(),
+      batteryPercentage: (json['batteryLevel'] as num?)?.toDouble(),
+      speed: (json['speed'] as num?)?.toDouble(),
     );
   }
 }
@@ -168,7 +194,7 @@ class DiveSession {
   final String id;
   final DateTime startTime;
   final DateTime? endTime;
-  final List<DPVDataPoint> dataPoints;
+  final List<SessionDataPoint> dataPoints;
   final double maxDepth;
   final double avgSpeed;
   final double maxSpeed;
@@ -186,6 +212,40 @@ class DiveSession {
     this.initialBattery = 0.0,
     this.finalBattery = 0.0,
   });
+}
+
+class SessionDataPoint {
+  final DateTime timestamp;
+  final double batteryPercentage;
+  final double temperature;
+  final double speed;
+  final double depth;
+
+  SessionDataPoint({
+    required this.timestamp,
+    required this.batteryPercentage,
+    required this.temperature,
+    required this.speed,
+    required this.depth,
+  });
+
+  factory SessionDataPoint.fromJson(Map<String, dynamic> json) {
+    return SessionDataPoint(
+      timestamp: DateTime.parse(json['timestamp']),
+      batteryPercentage: (json['batteryPercentage'] ?? 0).toDouble(),
+      temperature: (json['temperature'] ?? 0).toDouble(),
+      speed: (json['speed'] ?? 0).toDouble(),
+      depth: (json['depth'] ?? 0).toDouble(),
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'timestamp': timestamp.toIso8601String(),
+        'batteryPercentage': batteryPercentage,
+        'temperature': temperature,
+        'speed': speed,
+        'depth': depth,
+      };
 }
 
 class DPVDataPoint {

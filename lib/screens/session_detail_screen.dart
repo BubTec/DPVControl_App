@@ -181,7 +181,7 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> with TickerPr
   Widget _buildChartTab(
     String title,
     Color color,
-    double Function(DPVDataPoint) valueSelector,
+    double Function(SessionDataPoint) valueSelector,
   ) {
     if (widget.session.dataPoints.isEmpty) {
       return const Center(
