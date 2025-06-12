@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:dpvcontrol_flutter/models/dpv_model.dart';
-import 'package:dpvcontrol_flutter/services/bluetooth_service.dart';
+import 'package:dpvcontrol_flutter/services/dpv_api_service.dart';
 import 'package:dpvcontrol_flutter/providers/sessions_provider.dart';
 import 'package:dpvcontrol_flutter/widgets/device_connection_widget.dart';
 import 'package:dpvcontrol_flutter/widgets/control_panel_widget.dart';
@@ -19,9 +19,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final bluetoothService = Provider.of<BluetoothService>(context);
+    final apiService = Provider.of<DPVApiService>(context);
     final sessionsProvider = Provider.of<SessionsProvider>(context);
-    final DPVModel dpvData = bluetoothService.dpvData;
+    final DPVModel dpvData = apiService.dpvData;
     
     return Scaffold(
       appBar: AppBar(
@@ -29,9 +29,9 @@ class _HomeScreenState extends State<HomeScreen> {
         actions: [
           IconButton(
             icon: Icon(
-              bluetoothService.isConnected 
-                ? Icons.bluetooth_connected 
-                : Icons.bluetooth_disabled
+              apiService.isConnected 
+                ? Icons.wifi 
+                : Icons.wifi_off
             ),
             onPressed: () {
               showModalBottomSheet(
@@ -42,15 +42,15 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ],
       ),
-      body: bluetoothService.isConnected 
-        ? _buildConnectedView(dpvData, bluetoothService, sessionsProvider)
+      body: apiService.isConnected 
+        ? _buildConnectedView(dpvData, apiService, sessionsProvider)
         : _buildDisconnectedView(),
     );
   }
   
   Widget _buildConnectedView(
     DPVModel dpvData, 
-    BluetoothService bluetoothService, 
+    DPVApiService apiService, 
     SessionsProvider sessionsProvider
   ) {
     return Column(
@@ -110,7 +110,7 @@ class _HomeScreenState extends State<HomeScreen> {
         Expanded(
           flex: 3,
           child: ControlPanelWidget(
-            bluetoothService: bluetoothService,
+            apiService: apiService,
           ),
         ),
       ],
@@ -123,7 +123,7 @@ class _HomeScreenState extends State<HomeScreen> {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           const Icon(
-            Icons.bluetooth_disabled,
+            Icons.wifi_off,
             size: 80,
             color: Colors.grey,
           ),
@@ -134,7 +134,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           const SizedBox(height: 30),
           ElevatedButton.icon(
-            icon: const Icon(Icons.bluetooth_searching),
+            icon: const Icon(Icons.wifi),
             label: const Text('Connect to DPV'),
             onPressed: () {
               showModalBottomSheet(

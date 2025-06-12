@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:dpvcontrol_flutter/utils/theme_provider.dart';
-import 'package:dpvcontrol_flutter/services/bluetooth_service.dart';
+import 'package:dpvcontrol_flutter/services/dpv_api_service.dart';
 import 'package:dpvcontrol_flutter/providers/sessions_provider.dart';
 import 'package:dpvcontrol_flutter/screens/home_screen.dart';
 import 'package:dpvcontrol_flutter/screens/sessions_screen.dart';
 import 'package:dpvcontrol_flutter/screens/settings_screen.dart';
+import 'package:dpvcontrol_flutter/screens/data_screen.dart';
+import 'package:dpvcontrol_flutter/screens/remote_screen.dart';
+import 'package:dpvcontrol_flutter/screens/info_screen.dart';
 
 void main() {
   runApp(const MyApp());
@@ -19,7 +22,7 @@ class MyApp extends StatelessWidget {
     return MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => ThemeProvider()),
-        ChangeNotifierProvider(create: (_) => BluetoothService()),
+        ChangeNotifierProvider(create: (_) => DPVApiService()),
         ChangeNotifierProvider(create: (_) => SessionsProvider()),
       ],
       child: Consumer<ThemeProvider>(
@@ -50,8 +53,11 @@ class _MainScreenState extends State<MainScreen> {
   
   static const List<Widget> _screens = [
     HomeScreen(),
+    DataScreen(),
     SessionsScreen(),
+    RemoteScreen(),
     SettingsScreen(),
+    InfoScreen(),
   ];
   
   @override
@@ -70,9 +76,14 @@ class _MainScreenState extends State<MainScreen> {
         },
         destinations: const [
           NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home),
-            label: 'Home',
+            icon: Icon(Icons.dashboard_outlined),
+            selectedIcon: Icon(Icons.dashboard),
+            label: 'Status',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.analytics_outlined),
+            selectedIcon: Icon(Icons.analytics),
+            label: 'Data',
           ),
           NavigationDestination(
             icon: Icon(Icons.waves_outlined),
@@ -80,9 +91,19 @@ class _MainScreenState extends State<MainScreen> {
             label: 'Sessions',
           ),
           NavigationDestination(
+            icon: Icon(Icons.control_camera_outlined),
+            selectedIcon: Icon(Icons.control_camera),
+            label: 'Remote',
+          ),
+          NavigationDestination(
             icon: Icon(Icons.settings_outlined),
             selectedIcon: Icon(Icons.settings),
             label: 'Settings',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.info_outlined),
+            selectedIcon: Icon(Icons.info),
+            label: 'Info',
           ),
         ],
       ),
