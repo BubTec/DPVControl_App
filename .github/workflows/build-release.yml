@@ -16,7 +16,10 @@ jobs:
   build:
     name: Build APK
     runs-on: ubuntu-latest
-    
+    defaults:
+      run:
+        working-directory: DPVControl_Flutter
+
     steps:
     - name: Checkout repository
       uses: actions/checkout@v4
@@ -50,7 +53,7 @@ jobs:
       uses: r0adkll/sign-android-release@v1
       id: sign_app
       with:
-        releaseDirectory: build/app/outputs/apk/release
+        releaseDirectory: DPVControl_Flutter/build/app/outputs/apk/release
         signingKeyBase64: ${{ secrets.SIGNING_KEY }}
         alias: ${{ secrets.ALIAS }}
         keyStorePassword: ${{ secrets.KEY_STORE_PASSWORD }}
@@ -62,13 +65,13 @@ jobs:
       uses: actions/upload-artifact@v4
       with:
         name: dpvcontrol-apk
-        path: build/app/outputs/apk/release/*.apk
+        path: DPVControl_Flutter/build/app/outputs/apk/release/*.apk
         
     - name: Upload App Bundle artifact
       uses: actions/upload-artifact@v4
       with:
         name: dpvcontrol-aab
-        path: build/app/outputs/bundle/release/*.aab
+        path: DPVControl_Flutter/build/app/outputs/bundle/release/*.aab
         
     - name: Get version from tag
       id: get_version
@@ -135,7 +138,7 @@ jobs:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       with:
         upload_url: ${{ steps.create_release.outputs.upload_url }}
-        asset_path: build/app/outputs/bundle/release/app-release.aab
+        asset_path: DPVControl_Flutter/build/app/outputs/bundle/release/app-release.aab
         asset_name: dpvcontrol-${{ steps.get_version.outputs.VERSION }}.aab
         asset_content_type: application/octet-stream
 
