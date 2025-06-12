@@ -45,13 +45,7 @@ class SessionsProvider with ChangeNotifier {
           'maxSpeed': session.maxSpeed,
           'initialBattery': session.initialBattery,
           'finalBattery': session.finalBattery,
-          'dataPoints': session.dataPoints.map((dp) => {
-            'timestamp': dp.timestamp.toIso8601String(),
-            'batteryPercentage': dp.batteryPercentage,
-            'temperature': dp.temperature,
-            'speed': dp.speed,
-            'depth': dp.depth,
-          }).toList(),
+          'dataPoints': session.dataPoints.map((dp) => dp.toJson()).toList(),
         };
       }).toList();
       
@@ -62,16 +56,12 @@ class SessionsProvider with ChangeNotifier {
   }
   
   DiveSession _parseSessionFromJson(Map<String, dynamic> json) {
-    List<DPVDataPoint> dataPoints = [];
+    List<SessionDataPoint> dataPoints = [];
     
     if (json['dataPoints'] != null) {
-      dataPoints = (json['dataPoints'] as List).map((dp) => DPVDataPoint(
-        timestamp: DateTime.parse(dp['timestamp']),
-        batteryPercentage: dp['batteryPercentage'],
-        temperature: dp['temperature'],
-        speed: dp['speed'],
-        depth: dp['depth'],
-      )).toList();
+      dataPoints = (json['dataPoints'] as List)
+          .map((dp) => SessionDataPoint.fromJson(dp))
+          .toList();
     }
     
     return DiveSession(
@@ -96,7 +86,7 @@ class SessionsProvider with ChangeNotifier {
       id: DateTime.now().millisecondsSinceEpoch.toString(),
       startTime: DateTime.now(),
       dataPoints: [
-        DPVDataPoint(
+        SessionDataPoint(
           timestamp: DateTime.now(),
           batteryPercentage: initialData.batteryPercentage,
           temperature: initialData.temperature,
@@ -113,7 +103,7 @@ class SessionsProvider with ChangeNotifier {
   void addDataPoint(DPVModel data) {
     if (_activeSession == null) return;
     
-    _activeSession!.dataPoints.add(DPVDataPoint(
+    _activeSession!.dataPoints.add(SessionDataPoint(
       timestamp: DateTime.now(),
       batteryPercentage: data.batteryPercentage,
       temperature: data.temperature,
