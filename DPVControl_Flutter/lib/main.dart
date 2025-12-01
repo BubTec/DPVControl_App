@@ -1,7 +1,20 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'screens/status_screen.dart';
+import 'screens/remote_screen.dart';
+import 'models/connection_state_model.dart';
+import 'api/api_service.dart';
 
 void main() {
-  runApp(const DPVControlApp());
+  runApp(
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => ConnectionStateModel()),
+        Provider(create: (_) => ApiService()),
+      ],
+      child: const DPVControlApp(),
+    ),
+  );
 }
 
 class DPVControlApp extends StatelessWidget {
@@ -89,17 +102,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
-class StatusScreen extends StatelessWidget {
-  const StatusScreen({Key? key}) : super(key: key);
-
-  @override
-  Widget build(BuildContext context) {
-    return const Center(
-      child: Text('Status Screen - Coming Soon'),
-    );
-  }
-}
-
+// Placeholder screens for screens that don't exist yet
 class DataScreen extends StatelessWidget {
   const DataScreen({Key? key}) : super(key: key);
 
@@ -118,17 +121,6 @@ class SessionsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return const Center(
       child: Text('Sessions Screen - Coming Soon'),
-    );
-  }
-}
-
-class RemoteScreen extends StatelessWidget {
-  const RemoteScreen({Key? key}) : super(key: key);
-
-  @override
-  Widget build(BuildContext context) {
-    return const Center(
-      child: Text('Remote Screen - Coming Soon'),
     );
   }
 }
@@ -153,4 +145,4 @@ class InfoScreen extends StatelessWidget {
       child: Text('Info Screen - Coming Soon'),
     );
   }
-} 
+}
