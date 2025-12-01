@@ -252,25 +252,33 @@ class DPVDataPoint {
   final int timestamp;
   final double tempMotor;
   final double tempMosfet;
-  final double current;
-  final double currentMotor;
-  final double erpm;
-  final double dutyCycle;
   final double batteryVoltage;
+  final double current;
+  final double avgMotorCurrent;
+  final double eRPM;
+  final double dutyCycle;
   final double temperature;
   final double humidity;
+  final int batteryLevel;
+  final int leakSensorState;
+  final int ledBrightness;
+  final int totalUptime;
   
   DPVDataPoint({
     required this.timestamp,
     required this.tempMotor,
     required this.tempMosfet,
-    required this.current,
-    required this.currentMotor,
-    required this.erpm,
-    required this.dutyCycle,
     required this.batteryVoltage,
+    required this.current,
+    required this.avgMotorCurrent,
+    required this.eRPM,
+    required this.dutyCycle,
     required this.temperature,
     required this.humidity,
+    required this.batteryLevel,
+    required this.leakSensorState,
+    required this.ledBrightness,
+    required this.totalUptime,
   });
   
   factory DPVDataPoint.fromJson(Map<String, dynamic> json) {
@@ -278,13 +286,17 @@ class DPVDataPoint {
       timestamp: json['timestamp'] ?? 0,
       tempMotor: (json['tempMotor'] ?? 0).toDouble(),
       tempMosfet: (json['tempMosfet'] ?? 0).toDouble(),
-      current: (json['current'] ?? 0).toDouble(),
-      currentMotor: (json['currentMotor'] ?? 0).toDouble(),
-      erpm: (json['erpm'] ?? 0).toDouble(),
-      dutyCycle: (json['dutyCycle'] ?? 0).toDouble(),
       batteryVoltage: (json['batteryVoltage'] ?? 0).toDouble(),
+      current: (json['current'] ?? 0).toDouble(),
+      avgMotorCurrent: (json['avgMotorCurrent'] ?? json['motorCurrent'] ?? 0).toDouble(),
+      eRPM: (json['eRPM'] ?? json['erpm'] ?? 0).toDouble(),
+      dutyCycle: (json['dutyCycle'] ?? 0).toDouble(),
       temperature: (json['temperature'] ?? 0).toDouble(),
       humidity: (json['humidity'] ?? 0).toDouble(),
+      batteryLevel: json['batteryLevel'] ?? 0,
+      leakSensorState: json['leakSensorState'] ?? 0,
+      ledBrightness: json['ledBrightness'] ?? json['ledState'] ?? 0,
+      totalUptime: json['totalUptime'] ?? 0,
     );
   }
   
@@ -292,53 +304,120 @@ class DPVDataPoint {
 }
 
 class DPVSettings {
-  final int motorMaxErpm;
-  final int motorMinErpm;
-  final double batteryMaxVoltage;
-  final double batteryMinVoltage;
-  final int lampMaxLevel;
+  // Motor and speed settings
+  final int speedSteps;
+  final int standbyDelaySeconds;
+  final int batteryPowerMax;
+  final double minSpeedPercent;
+  final double maxSpeedRpm;
+  final int speedUpTimeMs;
+  final int speedDownTimeMs;
+  final int maxTimeOverloadedMs;
+
+  // Jam detection
+  final double jamMin;
+  final double jamDetectionThreshold;
+
+  // Battery settings
+  final int cellsInSeries;
+
+  // LED bar settings
+  final int ledBarNum;
+  final int ledBarBrightness;
+  final int ledBarBrightnessSecond;
+  final int ledFrequency;
+
+  // Lamp settings
+  final int lampMaxLevels;
+  final List<int> lampBrightness;
+
+  // WiFi settings
+  final String wifiSSID;
+  final String wifiPassword;
+
+  // System settings
   final bool beeperEnabled;
-  final int dataLogInterval;
-  final bool autoShutdownEnabled;
-  final int autoShutdownTime;
+  final int standbyBlinkStartMinutes;
+  final int standbyBlinkDurationSeconds;
   
   DPVSettings({
-    required this.motorMaxErpm,
-    required this.motorMinErpm,
-    required this.batteryMaxVoltage,
-    required this.batteryMinVoltage,
-    required this.lampMaxLevel,
+    required this.speedSteps,
+    required this.standbyDelaySeconds,
+    required this.batteryPowerMax,
+    required this.minSpeedPercent,
+    required this.maxSpeedRpm,
+    required this.speedUpTimeMs,
+    required this.speedDownTimeMs,
+    required this.maxTimeOverloadedMs,
+    required this.jamMin,
+    required this.jamDetectionThreshold,
+    required this.cellsInSeries,
+    required this.ledBarNum,
+    required this.ledBarBrightness,
+    required this.ledBarBrightnessSecond,
+    required this.ledFrequency,
+    required this.lampMaxLevels,
+    required this.lampBrightness,
+    required this.wifiSSID,
+    required this.wifiPassword,
     required this.beeperEnabled,
-    required this.dataLogInterval,
-    required this.autoShutdownEnabled,
-    required this.autoShutdownTime,
+    required this.standbyBlinkStartMinutes,
+    required this.standbyBlinkDurationSeconds,
   });
   
   factory DPVSettings.fromJson(Map<String, dynamic> json) {
     return DPVSettings(
-      motorMaxErpm: json['motorMaxErpm'] ?? 25000,
-      motorMinErpm: json['motorMinErpm'] ?? 1000,
-      batteryMaxVoltage: (json['batteryMaxVoltage'] ?? 54.0).toDouble(),
-      batteryMinVoltage: (json['batteryMinVoltage'] ?? 42.0).toDouble(),
-      lampMaxLevel: json['lampMaxLevel'] ?? 5,
+      speedSteps: json['speedSteps'] ?? 10,
+      standbyDelaySeconds: json['standbyDelaySeconds'] ?? 60,
+      batteryPowerMax: json['batteryPowerMax'] ?? 40,
+      minSpeedPercent: (json['minSpeedPercent'] ?? 0.38).toDouble(),
+      maxSpeedRpm: (json['maxSpeedRpm'] ?? 15800).toDouble(),
+      speedUpTimeMs: json['speedUpTimeMs'] ?? 3000,
+      speedDownTimeMs: json['speedDownTimeMs'] ?? 500,
+      maxTimeOverloadedMs: json['maxTimeOverloadedMs'] ?? 5000,
+      jamMin: (json['jamMin'] ?? 0.2).toDouble(),
+      jamDetectionThreshold: (json['jamDetectionThreshold'] ?? 0.5).toDouble(),
+      cellsInSeries: json['cellsInSeries'] ?? 13,
+      ledBarNum: json['ledBarNum'] ?? 10,
+      ledBarBrightness: json['ledBarBrightness'] ?? 15,
+      ledBarBrightnessSecond: json['ledBarBrightnessSecond'] ?? 3,
+      ledFrequency: json['ledFrequency'] ?? 960,
+      lampMaxLevels: json['lampMaxLevels'] ?? 3,
+      lampBrightness: (json['lampBrightness'] as List<dynamic>? ?? [0, 50, 200, 0, 0, 0, 0, 0, 0, 0])
+          .map((e) => e as int)
+          .toList(),
+      wifiSSID: json['wifiSSID'] ?? 'DPVControl',
+      wifiPassword: json['wifiPassword'] ?? 'DPVControl',
       beeperEnabled: json['beeperEnabled'] ?? true,
-      dataLogInterval: json['dataLogInterval'] ?? 1000,
-      autoShutdownEnabled: json['autoShutdownEnabled'] ?? true,
-      autoShutdownTime: json['autoShutdownTime'] ?? 300,
+      standbyBlinkStartMinutes: json['standbyBlinkStartMinutes'] ?? 15,
+      standbyBlinkDurationSeconds: json['standbyBlinkDurationSeconds'] ?? 10,
     );
   }
   
   Map<String, dynamic> toJson() {
     return {
-      'motorMaxErpm': motorMaxErpm,
-      'motorMinErpm': motorMinErpm,
-      'batteryMaxVoltage': batteryMaxVoltage,
-      'batteryMinVoltage': batteryMinVoltage,
-      'lampMaxLevel': lampMaxLevel,
+      'speedSteps': speedSteps,
+      'standbyDelaySeconds': standbyDelaySeconds,
+      'batteryPowerMax': batteryPowerMax,
+      'minSpeedPercent': minSpeedPercent,
+      'maxSpeedRpm': maxSpeedRpm,
+      'speedUpTimeMs': speedUpTimeMs,
+      'speedDownTimeMs': speedDownTimeMs,
+      'maxTimeOverloadedMs': maxTimeOverloadedMs,
+      'jamMin': jamMin,
+      'jamDetectionThreshold': jamDetectionThreshold,
+      'cellsInSeries': cellsInSeries,
+      'ledBarNum': ledBarNum,
+      'ledBarBrightness': ledBarBrightness,
+      'ledBarBrightnessSecond': ledBarBrightnessSecond,
+      'ledFrequency': ledFrequency,
+      'lampMaxLevels': lampMaxLevels,
+      'lampBrightness': lampBrightness,
+      'wifiSSID': wifiSSID,
+      'wifiPassword': wifiPassword,
       'beeperEnabled': beeperEnabled,
-      'dataLogInterval': dataLogInterval,
-      'autoShutdownEnabled': autoShutdownEnabled,
-      'autoShutdownTime': autoShutdownTime,
+      'standbyBlinkStartMinutes': standbyBlinkStartMinutes,
+      'standbyBlinkDurationSeconds': standbyBlinkDurationSeconds,
     };
   }
 }
@@ -360,7 +439,7 @@ class DPVVersion {
   
   factory DPVVersion.fromJson(Map<String, dynamic> json) {
     return DPVVersion(
-      firmware: json['firmware'] ?? 'Unknown',
+      firmware: json['firmware'] ?? json['version'] ?? 'Unknown',
       hardware: json['hardware'] ?? 'Unknown',
       api: json['api'] ?? 'Unknown',
       buildDate: json['buildDate'] ?? 'Unknown',

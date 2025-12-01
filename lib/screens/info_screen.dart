@@ -68,20 +68,31 @@ class InfoScreen extends StatelessWidget {
           
           const SizedBox(height: 16),
           
-          // System Configuration
+          // System Configuration (DeviceSettings from API)
           if (settings != null)
             _buildInfoCard(
               'System Configuration',
               [
-                _buildInfoRow('Motor Max eRPM', settings.motorMaxErpm.toString()),
-                _buildInfoRow('Motor Min eRPM', settings.motorMinErpm.toString()),
-                _buildInfoRow('Battery Max Voltage', '${settings.batteryMaxVoltage.toStringAsFixed(1)}V'),
-                _buildInfoRow('Battery Min Voltage', '${settings.batteryMinVoltage.toStringAsFixed(1)}V'),
-                _buildInfoRow('Lamp Max Level', settings.lampMaxLevel.toString()),
-                _buildInfoRow('Data Log Interval', '${settings.dataLogInterval}ms'),
-                _buildInfoRow('Auto Shutdown', settings.autoShutdownEnabled ? 'Enabled' : 'Disabled'),
-                if (settings.autoShutdownEnabled)
-                  _buildInfoRow('Auto Shutdown Time', '${settings.autoShutdownTime}s'),
+                _buildInfoRow('Speed Steps', settings.speedSteps.toString()),
+                _buildInfoRow('Standby Delay', '${settings.standbyDelaySeconds}s'),
+                _buildInfoRow('Battery Power Max', '${settings.batteryPowerMax}A'),
+                _buildInfoRow('Min Speed %', (settings.minSpeedPercent * 100).toStringAsFixed(1) + '%'),
+                _buildInfoRow('Max Speed eRPM', settings.maxSpeedRpm.toStringAsFixed(0)),
+                _buildInfoRow('Speed Up Time', '${settings.speedUpTimeMs}ms'),
+                _buildInfoRow('Speed Down Time', '${settings.speedDownTimeMs}ms'),
+                _buildInfoRow('Max Overload Time', '${settings.maxTimeOverloadedMs}ms'),
+                _buildInfoRow('Jam Min', settings.jamMin.toStringAsFixed(2)),
+                _buildInfoRow('Jam Threshold', settings.jamDetectionThreshold.toStringAsFixed(2)),
+                _buildInfoRow('Cells In Series', settings.cellsInSeries.toString()),
+                _buildInfoRow('LED Bar Num', settings.ledBarNum.toString()),
+                _buildInfoRow('LED Bar Brightness', settings.ledBarBrightness.toString()),
+                _buildInfoRow('LED Bar Secondary Brightness', settings.ledBarBrightnessSecond.toString()),
+                _buildInfoRow('LED Frequency', '${settings.ledFrequency}Hz'),
+                _buildInfoRow('Lamp Max Levels', settings.lampMaxLevels.toString()),
+                _buildInfoRow('WiFi SSID', settings.wifiSSID),
+                _buildInfoRow('Beeper Enabled', settings.beeperEnabled ? 'Yes' : 'No'),
+                _buildInfoRow('Standby Blink Start', '${settings.standbyBlinkStartMinutes} min'),
+                _buildInfoRow('Standby Blink Duration', '${settings.standbyBlinkDurationSeconds} s'),
               ],
             ),
           

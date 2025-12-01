@@ -11,6 +11,7 @@
         "fl_chart",
         "flutter",
         "flutter_bluetooth_serial",
+        "http",
         "intl",
         "permission_handler",
         "provider",
@@ -57,6 +58,13 @@
       ]
     },
     {
+      "name": "flutter_bluetooth_serial",
+      "version": "0.4.0",
+      "dependencies": [
+        "flutter"
+      ]
+    },
+    {
       "name": "permission_handler",
       "version": "10.4.5",
       "dependencies": [
@@ -66,13 +74,6 @@
         "permission_handler_apple",
         "permission_handler_platform_interface",
         "permission_handler_windows"
-      ]
-    },
-    {
-      "name": "flutter_bluetooth_serial",
-      "version": "0.4.0",
-      "dependencies": [
-        "flutter"
       ]
     },
     {
@@ -483,6 +484,33 @@
       "dependencies": [
         "meta",
         "path"
+      ]
+    },
+    {
+      "name": "http",
+      "version": "1.6.0",
+      "dependencies": [
+        "async",
+        "http_parser",
+        "meta",
+        "web"
+      ]
+    },
+    {
+      "name": "http_parser",
+      "version": "4.1.2",
+      "dependencies": [
+        "collection",
+        "source_span",
+        "string_scanner",
+        "typed_data"
+      ]
+    },
+    {
+      "name": "typed_data",
+      "version": "1.4.0",
+      "dependencies": [
+        "collection"
       ]
     }
   ],
