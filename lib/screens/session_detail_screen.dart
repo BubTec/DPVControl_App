@@ -214,9 +214,9 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> with TickerPr
           Expanded(
             child: LineChart(
               LineChartData(
-                gridData: FlGridData(show: true),
+                gridData: const FlGridData(show: true),
                 titlesData: FlTitlesData(
-                  leftTitles: AxisTitles(
+                  leftTitles: const AxisTitles(
                     sideTitles: SideTitles(
                       showTitles: true,
                       reservedSize: 40,
@@ -231,10 +231,10 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> with TickerPr
                       },
                     ),
                   ),
-                  rightTitles: AxisTitles(
+                  rightTitles: const AxisTitles(
                     sideTitles: SideTitles(showTitles: false),
                   ),
-                  topTitles: AxisTitles(
+                  topTitles: const AxisTitles(
                     sideTitles: SideTitles(showTitles: false),
                   ),
                 ),
@@ -249,7 +249,7 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> with TickerPr
                       show: true,
                       color: color.withOpacity(0.2),
                     ),
-                    dotData: FlDotData(show: false),
+                    dotData: const FlDotData(show: false),
                   ),
                 ],
               ),

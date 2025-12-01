@@ -247,15 +247,15 @@ class SettingsScreen extends StatelessWidget {
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       child: Column(
         children: [
-          ListTile(
-            title: const Text('App Version'),
-            subtitle: const Text('1.0.0'),
-            leading: const Icon(Icons.info_outline),
+          const ListTile(
+            title: Text('App Version'),
+            subtitle: Text('1.0.0'),
+            leading: Icon(Icons.info_outline),
           ),
-          ListTile(
-            title: const Text('Developer'),
-            subtitle: const Text('DPV Control Team'),
-            leading: const Icon(Icons.code),
+          const ListTile(
+            title: Text('Developer'),
+            subtitle: Text('DPV Control Team'),
+            leading: Icon(Icons.code),
           ),
           ListTile(
             title: const Text('Check for Updates'),

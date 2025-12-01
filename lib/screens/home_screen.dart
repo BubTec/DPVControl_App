@@ -15,7 +15,7 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  bool _isRecording = false;
+  final bool _isRecording = false;
 
   @override
   Widget build(BuildContext context) {
@@ -64,7 +64,7 @@ class _HomeScreenState extends State<HomeScreen> {
         // Session recording controls
         Container(
           padding: const EdgeInsets.all(8.0),
-          color: Theme.of(context).colorScheme.surfaceVariant,
+          color: Theme.of(context).colorScheme.surfaceContainerHighest,
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [

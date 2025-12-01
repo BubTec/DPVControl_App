@@ -158,18 +158,18 @@ class _DataScreenState extends State<DataScreen> {
 
     return LineChart(
       LineChartData(
-        gridData: FlGridData(show: true),
+        gridData: const FlGridData(show: true),
         titlesData: FlTitlesData(
           leftTitles: AxisTitles(
             axisNameWidget: Text(yAxisLabel),
-            sideTitles: SideTitles(showTitles: true, reservedSize: 50),
+            sideTitles: const SideTitles(showTitles: true, reservedSize: 50),
           ),
-          bottomTitles: AxisTitles(
-            axisNameWidget: const Text('Time'),
+          bottomTitles: const AxisTitles(
+            axisNameWidget: Text('Time'),
             sideTitles: SideTitles(showTitles: true, reservedSize: 30),
           ),
-          topTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
-          rightTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
+          topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+          rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
         ),
         borderData: FlBorderData(show: true),
         minX: 0,
@@ -182,7 +182,7 @@ class _DataScreenState extends State<DataScreen> {
             isCurved: true,
             color: Theme.of(context).primaryColor,
             barWidth: 2,
-            dotData: FlDotData(show: false),
+            dotData: const FlDotData(show: false),
             belowBarData: BarAreaData(
               show: true,
               color: Theme.of(context).primaryColor.withOpacity(0.1),
@@ -196,7 +196,7 @@ class _DataScreenState extends State<DataScreen> {
   Widget _buildCurrentValues(DPVModel dpvData) {
     return Container(
       padding: const EdgeInsets.all(16.0),
-      color: Theme.of(context).colorScheme.surfaceVariant,
+      color: Theme.of(context).colorScheme.surfaceContainerHighest,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -222,7 +222,7 @@ class _DataScreenState extends State<DataScreen> {
                 child: _buildValueCard('Current', '${dpvData.current.toStringAsFixed(1)}A'),
               ),
               Expanded(
-                child: _buildValueCard('RPM', '${dpvData.rpm.toStringAsFixed(0)}'),
+                child: _buildValueCard('RPM', dpvData.rpm.toStringAsFixed(0)),
               ),
             ],
           ),
