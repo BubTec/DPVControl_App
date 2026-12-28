@@ -12,6 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 class FakeDevice {
   late ServerSocket _server;
   final requests = <String>[];
+  final heads = <String>[];
   int maxParallel = 0;
   int _active = 0;
   Duration delay = Duration.zero;
@@ -40,6 +41,7 @@ class FakeDevice {
           .firstMatch(head);
       final len = match == null ? 0 : int.parse(match.group(1)!);
       if (text.length - headEnd - 4 < len) return;
+      heads.add(head);
       await sub.cancel();
       final requestLine = head.split('\r\n').first;
       final body = text.substring(headEnd + 4);
@@ -125,6 +127,15 @@ void main() {
     expect(device.requests.single, contains('POST /api/motor'));
     expect(device.requests.single, contains('"enabled":true'));
     expect(device.requests.single, contains('"speed":55'));
+  });
+
+  test('POST sends the Content-Length header in the case the firmware reads',
+      () async {
+    await client.setMotorSpeed(55);
+    final bodyBytes = utf8.encode(jsonEncode({'enabled': true, 'speed': 55}));
+    final head = device.heads.single;
+    expect(head, contains('\r\nContent-Length: ${bodyBytes.length}\r\n'));
+    expect(head, isNot(contains('\r\ncontent-length:')));
   });
 
   test('silent device ends in a timeout error, not a hang', () async {

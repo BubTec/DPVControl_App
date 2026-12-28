@@ -86,6 +86,10 @@ class DpvClient {
       if (body != null) {
         request.headers['Content-Type'] = 'application/json';
         request.body = jsonEncode(body);
+        // The firmware parses header names case-sensitively and only recognizes
+        // "Content-Length: ...". Dart's automatic content-length header is
+        // lowercase, so send it explicitly with the byte length.
+        request.headers['Content-Length'] = '${request.bodyBytes.length}';
       }
       request.headers['Connection'] = 'close';
       try {
