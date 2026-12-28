@@ -14,16 +14,35 @@ class InfoScreen extends StatefulWidget {
 
 class _InfoScreenState extends State<InfoScreen> {
   late final TextEditingController _url;
+  late final TextEditingController _ssid;
+  late final TextEditingController _password;
+  late bool _autoJoin;
 
   @override
   void initState() {
     super.initState();
-    _url = TextEditingController(text: context.read<DeviceController>().baseUrl);
+    final c = context.read<DeviceController>();
+    _url = TextEditingController(text: c.baseUrl);
+    _ssid = TextEditingController(text: c.wifiSsid);
+    _password = TextEditingController(text: c.wifiPassword);
+    _autoJoin = c.autoJoinWifi;
+    // Prefs are loaded asynchronously: refresh the fields once available.
+    Future<void>.delayed(const Duration(seconds: 1), () {
+      if (!mounted) return;
+      setState(() {
+        _url.text = c.baseUrl;
+        _ssid.text = c.wifiSsid;
+        _password.text = c.wifiPassword;
+        _autoJoin = c.autoJoinWifi;
+      });
+    });
   }
 
   @override
   void dispose() {
     _url.dispose();
+    _ssid.dispose();
+    _password.dispose();
     super.dispose();
   }
 
@@ -115,6 +134,49 @@ class _InfoScreenState extends State<InfoScreen> {
               Text(c.lastError!,
                   style: TextStyle(color: Theme.of(context).colorScheme.error)),
             ],
+          ]),
+        ),
+        const SizedBox(height: 12),
+        SectionCard(
+          title: 'Gerät-WLAN',
+          child: Column(children: [
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('WLAN automatisch verbinden'),
+              subtitle: const Text(
+                  'Die App verbindet sich selbst mit dem DPV-WLAN (Android fragt einmal nach).'),
+              value: _autoJoin,
+              onChanged: (v) => setState(() => _autoJoin = v),
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _ssid,
+              decoration: const InputDecoration(
+                labelText: 'SSID',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _password,
+              obscureText: true,
+              decoration: const InputDecoration(
+                labelText: 'Passwort (leer = offenes WLAN)',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                onPressed: () => c.setWifi(
+                  ssid: _ssid.text,
+                  password: _password.text,
+                  autoJoin: _autoJoin,
+                ),
+                child: const Text('Speichern und verbinden'),
+              ),
+            ),
           ]),
         ),
         const SizedBox(height: 12),

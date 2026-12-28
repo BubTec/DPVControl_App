@@ -46,7 +46,8 @@ void main() {
       await tester.tap(find.text(label).last);
       await tester.pump(const Duration(milliseconds: 300));
     }
-    expect(find.text('2.0.0'), findsOneWidget);
+    expect(controller.version?.version, '2.0.0');
+    expect(find.text('Gerät-WLAN'), findsOneWidget);
     controller.dispose();
   });
 }

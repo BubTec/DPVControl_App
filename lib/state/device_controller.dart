@@ -19,6 +19,11 @@ class DeviceController extends ChangeNotifier {
   }
 
   static const _prefsUrlKey = 'device_url';
+  static const _prefsSsidKey = 'wifi_ssid';
+  static const _prefsPasswordKey = 'wifi_password';
+  static const _prefsAutoJoinKey = 'wifi_auto_join';
+  static const defaultWifiSsid = 'DPVControl';
+  static const defaultWifiPassword = 'DPVControl';
   static const _networkChannel = MethodChannel('dpvcontrol/network');
   static const liveBufferSize = 300;
   static const _pollInterval = Duration(seconds: 1);
@@ -39,6 +44,11 @@ class DeviceController extends ChangeNotifier {
   bool _disposed = false;
   int _missedPolls = 0;
   int _liveSeq = 0;
+  bool _joining = false;
+  bool _joinTriedThisOutage = false;
+  String _wifiSsid = defaultWifiSsid;
+  String _wifiPassword = defaultWifiPassword;
+  bool _autoJoin = true;
 
   DpvClient get client => _client;
   ConnectionPhase get phase => _phase;
@@ -49,6 +59,10 @@ class DeviceController extends ChangeNotifier {
   DpvVersion? get version => _version;
   String? get lastError => _lastError;
   String get baseUrl => _client.baseUrl;
+  String get wifiSsid => _wifiSsid;
+  String get wifiPassword => _wifiPassword;
+  bool get autoJoinWifi => _autoJoin;
+  bool get isJoiningWifi => _joining;
 
   /// Samples collected while the app is connected, oldest first.
   List<DpvDataPoint> get liveData => List.unmodifiable(_live);
@@ -60,6 +74,9 @@ class DeviceController extends ChangeNotifier {
     final prefs = await SharedPreferences.getInstance();
     final saved = prefs.getString(_prefsUrlKey);
     if (saved != null && saved.isNotEmpty) _client.baseUrl = saved;
+    _wifiSsid = prefs.getString(_prefsSsidKey) ?? defaultWifiSsid;
+    _wifiPassword = prefs.getString(_prefsPasswordKey) ?? defaultWifiPassword;
+    _autoJoin = prefs.getBool(_prefsAutoJoinKey) ?? true;
     await connect();
   }
 
@@ -68,6 +85,36 @@ class DeviceController extends ChangeNotifier {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_prefsUrlKey, _client.baseUrl);
     await connect();
+  }
+
+  Future<void> setWifi({required String ssid, required String password, required bool autoJoin}) async {
+    _wifiSsid = ssid.trim().isEmpty ? defaultWifiSsid : ssid.trim();
+    _wifiPassword = password;
+    _autoJoin = autoJoin;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_prefsSsidKey, _wifiSsid);
+    await prefs.setString(_prefsPasswordKey, _wifiPassword);
+    await prefs.setBool(_prefsAutoJoinKey, _autoJoin);
+    await connect();
+  }
+
+  bool get _isApAddress {
+    final host = Uri.tryParse(_client.baseUrl)?.host;
+    return host == '4.3.2.1' || host == '192.168.4.1';
+  }
+
+  /// Joins the device's own WiFi from within the app (Android 10+).
+  Future<bool> _joinWifi() async {
+    if (defaultTargetPlatform != TargetPlatform.android) return false;
+    try {
+      final ok = await _networkChannel.invokeMethod<bool>('joinWifi', {
+        'ssid': _wifiSsid,
+        'password': _wifiPassword,
+      }).timeout(const Duration(seconds: 50));
+      return ok ?? false;
+    } catch (_) {
+      return false;
+    }
   }
 
   /// Routes all traffic through WiFi although the DPV network has no internet.
@@ -82,7 +129,9 @@ class DeviceController extends ChangeNotifier {
     }
   }
 
-  Future<void> connect() async {
+  /// [join]: allow joining the device WiFi (only for user-triggered attempts,
+  /// the background retry must not pop up system dialogs).
+  Future<void> connect({bool join = true}) async {
     _timer?.cancel();
     _phase = ConnectionPhase.connecting;
     _lastError = null;
@@ -93,6 +142,7 @@ class DeviceController extends ChangeNotifier {
     try {
       _status = await _client.getStatus();
       _phase = ConnectionPhase.connected;
+      _joinTriedThisOutage = false;
       _notify();
       _liveSeq = 0;
       _live.clear();
@@ -100,8 +150,37 @@ class DeviceController extends ChangeNotifier {
       unawaited(_loadDeviceInfo());
     } on DpvApiException catch (e) {
       _lastError = e.message;
-      _phase = ConnectionPhase.disconnected;
-      _notify();
+      var recovered = false;
+      if (join && _autoJoin && _isApAddress) {
+        _joinTriedThisOutage = true;
+        _joining = true;
+        _notify();
+        final joined = await _joinWifi();
+        _joining = false;
+        if (joined) {
+          try {
+            _status = await _client.getStatus();
+            recovered = true;
+          } on DpvApiException catch (e2) {
+            _lastError = e2.message;
+          }
+        } else {
+          _lastError = 'WLAN $_wifiSsid konnte nicht verbunden werden';
+        }
+      }
+      if (recovered) {
+        _lastError = null;
+        _phase = ConnectionPhase.connected;
+        _joinTriedThisOutage = false;
+        _notify();
+        _liveSeq = 0;
+        _live.clear();
+        _pushLive(_status);
+        unawaited(_loadDeviceInfo());
+      } else {
+        _phase = ConnectionPhase.disconnected;
+        _notify();
+      }
     }
     _schedule();
   }
@@ -133,7 +212,7 @@ class DeviceController extends ChangeNotifier {
 
   Future<void> _tick() async {
     if (_disposed || _paused) return;
-    if (_polling) {
+    if (_polling || _joining) {
       _schedule();
       return;
     }
@@ -142,7 +221,8 @@ class DeviceController extends ChangeNotifier {
       if (isConnected) {
         await _pollStatus();
       } else {
-        await connect();
+        // One automatic WiFi re-join per outage; afterwards plain retries only.
+        await connect(join: !_joinTriedThisOutage);
         return;
       }
     } finally {

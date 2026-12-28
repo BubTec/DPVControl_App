@@ -78,7 +78,9 @@ class ConnectionBanner extends StatelessWidget {
             Expanded(
               child: Text(
                 c.isConnecting
-                    ? 'Verbinde mit ${c.baseUrl} …'
+                    ? (c.isJoiningWifi
+                        ? 'Verbinde mit WLAN ${c.wifiSsid} – ggf. im Systemdialog bestätigen …'
+                        : 'Verbinde mit ${c.baseUrl} …')
                     : 'Nicht verbunden mit ${c.baseUrl}. Mit dem DPV-WLAN '
                         'verbinden (Standard: DPVControl).',
                 style: TextStyle(color: scheme.onErrorContainer),
