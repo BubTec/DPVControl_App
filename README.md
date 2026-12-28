@@ -52,11 +52,14 @@ der Freigabe zur App zurückkehren und erneut auf **Aktualisieren** tippen.
    Release-Repository (`Owner/Repo`) setzen. Zusätzlich `APK_RELEASE_TOKEN` als
    Actions-Secret mit Schreibzugriff auf **Contents** dieses Release-Repositorys
    hinterlegen. Dort werden nur das Release und die APK veröffentlicht.
-3. Für eine neue Veröffentlichung die Version in `pubspec.yaml` und die
-   Buildnummer nach `+` erhöhen und nach `main` pushen. Mit eingerichteter
-   Signatur erstellt der Workflow automatisch das Release (für `2.1.0+3`
-   beispielsweise `v2.1.0`) mit `app-release.apk`. Bestehende Releases werden
-   nicht überschrieben. Alternativ einen passenden Git-Tag pushen oder den
+3. Ein Push mit App-Änderungen nach `main` startet den Workflow. Er erhöht
+   automatisch Patch-Version und Android-Buildnummer anhand der GitHub-Actions-
+   Laufnummer gegenüber der Basisversion in `pubspec.yaml`. Die erzeugte Version
+   gilt für die APK und das Release; die Datei im Repository bleibt unverändert.
+   Ein erneut gestarteter Lauf behält dieselbe Laufnummer und Version.
+   Mit eingerichteter Signatur erstellt der Workflow das Release mit
+   `app-release.apk`. Bestehende Releases werden nicht überschrieben.
+   Alternativ einen Versions-Tag `vMAJOR.MINOR.PATCH` pushen oder den
    Workflow auf `main` mit **Publish a signed release from main** starten.
    Ohne Signatur-Secrets liefern Pushes auf `main` und Versionstags nur eine
    Test-APK unter **Artifacts**.

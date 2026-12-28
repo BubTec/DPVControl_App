@@ -32,16 +32,27 @@ jobs:
           persist-credentials: false
       - name: Determine release version
         id: version
+        env:
+          RUN_NUMBER: ${{ github.run_number }}
         run: |
-          version=$(sed -nE 's/^version: ([0-9]+\.[0-9]+\.[0-9]+)\+[0-9]+$/\1/p' pubspec.yaml)
-          if [[ -z "$version" ]]; then
+          base=$(sed -nE 's/^version: ([0-9]+)\.([0-9]+)\.([0-9]+)\+([0-9]+)$/\1 \2 \3 \4/p' pubspec.yaml)
+          if [[ -z "$base" ]]; then
             echo "::error::Set the app version in pubspec.yaml to MAJOR.MINOR.PATCH+BUILD."
             exit 1
           fi
-          if [[ "$GITHUB_REF_TYPE" == tag && "$GITHUB_REF_NAME" != "v$version" ]]; then
-            echo "::error::Release tag must match the app version in pubspec.yaml (v$version)."
-            exit 1
+          read -r major minor patch build <<< "$base"
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            version="${GITHUB_REF_NAME#v}"
+            if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "::error::Release tag must have the form vMAJOR.MINOR.PATCH."
+              exit 1
+            fi
+          else
+            version="$major.$minor.$((patch + RUN_NUMBER))"
           fi
+          build=$((build + RUN_NUMBER))
+          sed -i -E "s/^version: .*/version: $version+$build/" pubspec.yaml
+          echo "Building version $version+$build"
           if [[ ! "$APK_RELEASE_REPOSITORY" =~ ^[A-Za-z0-9_-]+/[A-Za-z0-9_.-]+$ ]]; then
             echo "::error::Set APK_RELEASE_REPOSITORY to Owner/Repo."
             exit 1
