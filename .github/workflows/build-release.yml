@@ -64,7 +64,7 @@ jobs:
       - name: Build APK
         id: apk
         env:
-          RELEASE_REQUIRED: ${{ github.ref_type == 'tag' || inputs.publish }}
+          RELEASE_REQUIRED: ${{ inputs.publish == true }}
           APK_KEYSTORE_BASE64: ${{ secrets.APK_KEYSTORE_BASE64 }}
           APK_KEYSTORE_PASSWORD: ${{ secrets.APK_KEYSTORE_PASSWORD }}
           APK_KEY_ALIAS: ${{ secrets.APK_KEY_ALIAS }}
@@ -74,7 +74,7 @@ jobs:
             echo "::error::Manual releases must run from main or a version tag."
             exit 1
           fi
-          if [[ "$RELEASE_REQUIRED" == true || ( "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main ) ]]; then
+          if [[ "$RELEASE_REQUIRED" == true || "$GITHUB_REF_TYPE" == tag || ( "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main ) ]]; then
             if [[ -n "$APK_KEYSTORE_BASE64" && -n "$APK_KEYSTORE_PASSWORD" && -n "$APK_KEY_ALIAS" && -n "$APK_KEY_PASSWORD" ]]; then
               keystore=$(mktemp "$RUNNER_TEMP/dpvcontrol-release.XXXXXX")
               trap 'rm -f -- "$keystore"' EXIT

@@ -52,6 +52,8 @@ der Freigabe zur App zurückkehren und erneut auf **Aktualisieren** tippen.
    beispielsweise `v2.1.0`) mit `app-release.apk`. Bestehende Releases werden
    nicht überschrieben. Alternativ einen passenden Git-Tag pushen oder den
    Workflow auf `main` mit **Publish a signed release from main** starten.
+   Ohne Signatur-Secrets liefern Pushes auf `main` und Versionstags nur eine
+   Test-APK unter **Artifacts**.
 
 ## Entwicklung
 
