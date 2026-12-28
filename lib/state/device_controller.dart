@@ -11,6 +11,15 @@ import '../models/dpv_status.dart';
 
 enum ConnectionPhase { connecting, connected, disconnected }
 
+class WifiNetwork {
+  const WifiNetwork(this.ssid, {this.secure = true});
+
+  final String ssid;
+
+  /// Needs a password (WPA/WPA2/WPA3/WEP).
+  final bool secure;
+}
+
 /// Central app state: connection to the device, live status and commands.
 class DeviceController extends ChangeNotifier {
   DeviceController({DpvClient? client, bool autoStart = true})
@@ -86,19 +95,38 @@ class DeviceController extends ChangeNotifier {
     _wifiSetupRequested = false;
   }
 
-  /// Lists nearby WiFi names (needs location permission on Android).
+  /// Lists nearby WiFi networks (needs location permission on Android).
   /// Returns null when scanning is not possible or permission was denied.
-  Future<List<String>?> scanWifi() async {
+  Future<List<WifiNetwork>?> scanWifi() async {
     if (defaultTargetPlatform != TargetPlatform.android) return null;
     try {
       final list = await _networkChannel
           .invokeMethod<List<Object?>>('scanWifi')
           .timeout(const Duration(seconds: 30));
-      return list?.whereType<String>().toList();
-    } catch (_) {
+      if (list == null) {
+        _log('WiFi scan: not possible (permission?)');
+        return null;
+      }
+      final result = <WifiNetwork>[];
+      for (final e in list) {
+        if (e is Map) {
+          final ssid = e['ssid'];
+          if (ssid is String && ssid.isNotEmpty) {
+            result.add(WifiNetwork(ssid, secure: e['secure'] != false));
+          }
+        } else if (e is String && e.isNotEmpty) {
+          result.add(WifiNetwork(e));
+        }
+      }
+      _log('WiFi scan: ${result.length} networks');
+      return result;
+    } catch (e) {
+      _log('WiFi scan failed: $e');
       return null;
     }
   }
+
+  void _log(String message) => debugPrint('[DPVControl] $message');
 
   /// Samples collected while the app is connected, oldest first.
   List<DpvDataPoint> get liveData => List.unmodifiable(_live);
@@ -148,12 +176,16 @@ class DeviceController extends ChangeNotifier {
   Future<bool> _joinWifi() async {
     if (defaultTargetPlatform != TargetPlatform.android) return false;
     try {
+      _log('Joining WiFi "$_wifiSsid" '
+          '(${_wifiPassword.isEmpty ? 'open' : 'with password'})');
       final ok = await _networkChannel.invokeMethod<bool>('joinWifi', {
         'ssid': _wifiSsid,
         'password': _wifiPassword,
       }).timeout(const Duration(seconds: 50));
+      _log('Join WiFi "$_wifiSsid": ${ok == true ? 'connected' : 'failed'}');
       return ok ?? false;
-    } catch (_) {
+    } catch (e) {
+      _log('Join WiFi "$_wifiSsid" error: $e');
       return false;
     }
   }
@@ -191,6 +223,7 @@ class DeviceController extends ChangeNotifier {
       unawaited(_loadDeviceInfo());
     } on DpvApiException catch (e) {
       _lastError = e.message;
+      _log('Device ${_client.baseUrl} not reachable: ${e.message}');
       var recovered = false;
       if (join && _autoJoin && _isApAddress) {
         _joinTriedThisOutage = true;
@@ -218,6 +251,7 @@ class DeviceController extends ChangeNotifier {
         }
       }
       if (recovered) {
+        _log('Connected to ${_client.baseUrl} after joining WiFi');
         _lastError = null;
         _phase = ConnectionPhase.connected;
         _joinTriedThisOutage = false;

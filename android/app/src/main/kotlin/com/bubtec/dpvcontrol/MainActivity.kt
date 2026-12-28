@@ -20,15 +20,17 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
-    private var wifiCallback: ConnectivityManager.NetworkCallback? = null
+    private var joinCallback: ConnectivityManager.NetworkCallback? = null
+    private var joinedNetwork: Network? = null
+    private var joinedSsid: String? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "dpvcontrol/network")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
-                    "bindWifi" -> requestWifi(null, null, result)
-                    "joinWifi" -> requestWifi(
+                    "bindWifi" -> bindWifi(result)
+                    "joinWifi" -> joinWifi(
                         call.argument<String>("ssid"),
                         call.argument<String>("password"),
                         result
@@ -91,12 +93,18 @@ class MainActivity : FlutterActivity() {
             } catch (_: IllegalArgumentException) {
             }
             try {
-                val names = wm.scanResults
+                // One entry per name: strongest signal, and whether it needs a password.
+                val networks = wm.scanResults
+                    .filter { it.SSID.isNotEmpty() }
                     .sortedByDescending { it.level }
-                    .map { it.SSID }
-                    .filter { it.isNotEmpty() }
-                    .distinct()
-                result.success(names)
+                    .distinctBy { it.SSID }
+                    .map {
+                        val caps = it.capabilities
+                        val secure = caps.contains("WPA") || caps.contains("RSN") ||
+                            caps.contains("SAE") || caps.contains("WEP")
+                        mapOf("ssid" to it.SSID, "secure" to secure)
+                    }
+                result.success(networks)
             } catch (e: SecurityException) {
                 result.success(null)
             }
@@ -120,41 +128,74 @@ class MainActivity : FlutterActivity() {
         private const val SCAN_REQUEST = 4711
     }
 
-    private fun releaseCallback(cm: ConnectivityManager) {
-        wifiCallback?.let {
+
+    private fun connectivity() =
+        getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+
+    private fun releaseJoin(cm: ConnectivityManager) {
+        joinCallback?.let {
             try {
                 cm.unregisterNetworkCallback(it)
             } catch (_: IllegalArgumentException) {
             }
         }
-        wifiCallback = null
+        joinCallback = null
+        joinedNetwork = null
+        joinedSsid = null
     }
 
     /**
-     * With [ssid] the app joins that WiFi itself (Android 10+, system dialog on
-     * first use). Without it the process is bound to the current WiFi.
-     * The DPV access point has no internet; without binding Android may keep
-     * routing app traffic over mobile data and the device is unreachable.
+     * Routes the app's traffic through WiFi. The DPV access point has no
+     * internet; without this Android may send app traffic over mobile data and
+     * the device is unreachable. Never touches an active join request: its
+     * connection only lives as long as that request is registered.
      */
-    private fun requestWifi(ssid: String?, password: String?, result: MethodChannel.Result) {
-        val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-        releaseCallback(cm)
-
-        val builder = NetworkRequest.Builder()
-            .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
-        if (!ssid.isNullOrEmpty()) {
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
-                result.success(false)
-                return
-            }
-            val spec = WifiNetworkSpecifier.Builder().setSsid(ssid)
-            if (!password.isNullOrEmpty()) spec.setWpa2Passphrase(password)
-            builder.setNetworkSpecifier(spec.build())
+    @Suppress("DEPRECATION")
+    private fun bindWifi(result: MethodChannel.Result) {
+        val cm = connectivity()
+        val joined = joinedNetwork
+        if (joined != null) {
+            cm.bindProcessToNetwork(joined)
+            result.success(true)
+            return
         }
+        val wifi = cm.allNetworks.firstOrNull {
+            cm.getNetworkCapabilities(it)?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true
+        }
+        if (wifi != null) cm.bindProcessToNetwork(wifi)
+        result.success(wifi != null)
+    }
+
+    /**
+     * The app joins the given WiFi itself (Android 10+). Android shows a system
+     * dialog for the first connection of a network.
+     */
+    private fun joinWifi(ssid: String?, password: String?, result: MethodChannel.Result) {
+        val cm = connectivity()
+        if (ssid.isNullOrEmpty() || Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+            result.success(false)
+            return
+        }
+        val existing = joinedNetwork
+        if (existing != null && joinedSsid == ssid) {
+            cm.bindProcessToNetwork(existing)
+            result.success(true)
+            return
+        }
+        releaseJoin(cm)
+
+        val spec = WifiNetworkSpecifier.Builder().setSsid(ssid)
+        if (!password.isNullOrEmpty()) spec.setWpa2Passphrase(password)
+        val request = NetworkRequest.Builder()
+            .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
+            .setNetworkSpecifier(spec.build())
+            .build()
 
         var replied = false
         val callback = object : ConnectivityManager.NetworkCallback() {
             override fun onAvailable(network: Network) {
+                joinedNetwork = network
+                joinedSsid = ssid
                 cm.bindProcessToNetwork(network)
                 if (!replied) {
                     replied = true
@@ -170,25 +211,26 @@ class MainActivity : FlutterActivity() {
             }
 
             override fun onLost(network: Network) {
-                cm.bindProcessToNetwork(null)
+                if (network == joinedNetwork) {
+                    joinedNetwork = null
+                    joinedSsid = null
+                    cm.bindProcessToNetwork(null)
+                }
             }
         }
-        wifiCallback = callback
+        joinCallback = callback
         try {
-            if (ssid.isNullOrEmpty()) {
-                cm.requestNetwork(builder.build(), callback)
-            } else {
-                cm.requestNetwork(builder.build(), callback, 45000)
-            }
+            cm.requestNetwork(request, callback, 45000)
         } catch (e: SecurityException) {
             replied = true
+            releaseJoin(cm)
             result.success(false)
         }
     }
 
     override fun onDestroy() {
-        val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-        releaseCallback(cm)
+        val cm = connectivity()
+        releaseJoin(cm)
         cm.bindProcessToNetwork(null)
         super.onDestroy()
     }

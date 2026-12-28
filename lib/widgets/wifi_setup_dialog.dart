@@ -27,9 +27,10 @@ class _WifiSetupDialogState extends State<_WifiSetupDialog> {
   late final TextEditingController _ssid;
   late final TextEditingController _password;
   bool _obscure = true;
+  bool _showErrors = false;
   bool _scanning = false;
   bool _scanFailed = false;
-  List<String> _found = const [];
+  List<WifiNetwork> _found = const [];
 
   @override
   void initState() {
@@ -58,18 +59,40 @@ class _WifiSetupDialogState extends State<_WifiSetupDialog> {
     setState(() {
       _scanning = false;
       _scanFailed = list == null;
-      final names = list ?? const <String>[];
+      final nets = list ?? const <WifiNetwork>[];
+      bool isDpv(WifiNetwork n) => n.ssid.toLowerCase().contains('dpv');
       // Networks that look like the DPV first.
-      _found = [
-        ...names.where((n) => n.toLowerCase().contains('dpv')),
-        ...names.where((n) => !n.toLowerCase().contains('dpv')),
-      ];
+      _found = [...nets.where(isDpv), ...nets.where((n) => !isDpv(n))];
     });
   }
 
+  WifiNetwork? get _selected {
+    final ssid = _ssid.text.trim();
+    for (final n in _found) {
+      if (n.ssid == ssid) return n;
+    }
+    return null;
+  }
+
+  /// Error text for the password field, or null if the input is usable.
+  /// Unknown networks (not in the scan) are treated as WPA2, like the DPV AP.
+  String? get _passwordError {
+    final secure = _selected?.secure ?? true;
+    final len = _password.text.length;
+    if (!secure) return null;
+    if (len == 0) return 'Passwort erforderlich – dieses WLAN ist verschlüsselt';
+    if (len < 8) return 'WPA2-Passwörter haben mindestens 8 Zeichen';
+    return null;
+  }
+
+  bool get _canSave => _ssid.text.trim().isNotEmpty && _passwordError == null;
+
   Future<void> _save() async {
     final ssid = _ssid.text.trim();
-    if (ssid.isEmpty) return;
+    if (!_canSave) {
+      setState(() => _showErrors = true);
+      return;
+    }
     Navigator.of(context).pop();
     await widget.controller.setWifi(
       ssid: ssid,
@@ -135,12 +158,13 @@ class _WifiSetupDialogState extends State<_WifiSetupDialog> {
               Wrap(
                 spacing: 8,
                 children: [
-                  for (final name in _found.take(12))
+                  for (final net in _found.take(12))
                     ChoiceChip(
-                      avatar: const Icon(Icons.wifi, size: 16),
-                      label: Text(name),
-                      selected: name == _ssid.text,
-                      onSelected: (_) => setState(() => _ssid.text = name),
+                      avatar: Icon(net.secure ? Icons.wifi_password : Icons.wifi,
+                          size: 16),
+                      label: Text(net.ssid),
+                      selected: net.ssid == _ssid.text,
+                      onSelected: (_) => setState(() => _ssid.text = net.ssid),
                     ),
                 ],
               ),
@@ -157,8 +181,14 @@ class _WifiSetupDialogState extends State<_WifiSetupDialog> {
             TextField(
               controller: _password,
               obscureText: _obscure,
+              onChanged: (_) => setState(() {}),
               decoration: InputDecoration(
-                labelText: 'Passwort (leer = offenes WLAN)',
+                labelText: (_selected?.secure ?? true)
+                    ? 'Passwort'
+                    : 'Passwort (offenes WLAN, leer lassen)',
+                errorText: _showErrors || _password.text.isNotEmpty
+                    ? _passwordError
+                    : null,
                 border: const OutlineInputBorder(),
                 suffixIcon: IconButton(
                   icon: Icon(_obscure ? Icons.visibility : Icons.visibility_off),
@@ -173,7 +203,7 @@ class _WifiSetupDialogState extends State<_WifiSetupDialog> {
       actions: [
         TextButton(onPressed: _skip, child: const Text('Später')),
         FilledButton(
-          onPressed: _ssid.text.trim().isEmpty ? null : _save,
+          onPressed: _canSave ? _save : null,
           child: const Text('Speichern und verbinden'),
         ),
       ],
