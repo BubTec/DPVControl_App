@@ -8,6 +8,7 @@ import '../state/device_controller.dart';
 import '../widgets/common.dart';
 import '../widgets/firmware_update_card.dart';
 import '../widgets/wifi_setup_dialog.dart';
+import 'report_issue_screen.dart';
 
 class InfoScreen extends StatefulWidget {
   const InfoScreen({super.key, this.appUpdates});
@@ -232,6 +233,20 @@ class _InfoScreenState extends State<InfoScreen> {
                 icon: const Icon(Icons.restart_alt),
                 label: const Text('Gerät neu starten'),
                 onPressed: c.isConnected ? _reboot : null,
+              ),
+            ),
+            const SizedBox(height: 8),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                icon: const Icon(Icons.bug_report_outlined),
+                label: const Text('Problem melden'),
+                onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute<void>(
+                    builder: (_) => const ReportIssueScreen(),
+                  ),
+                ),
               ),
             ),
           ]),

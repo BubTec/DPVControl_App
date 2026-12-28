@@ -11,7 +11,7 @@ Android-App (Flutter) zur Fernsteuerung und Überwachung des DPVControl-Controll
 - **Daten**: Live-Diagramme (Spannung, Ladezustand, Strom, eRPM, Duty, Temperaturen)
 - **Sessions**: Sessions des Geräts auflisten, Diagramme ansehen, CSV teilen, alle löschen
 - **Setup**: alle Geräteeinstellungen bearbeiten (Werte werden gegen die API-Grenzen geprüft), Werkseinstellungen
-- **Info**: Geräteadresse, WLAN-Status, Neustart, VESC-Bridge-Modus, App- und Firmware-Updates
+- **Info**: Geräteadresse, WLAN-Status, Neustart, VESC-Bridge-Modus, App- und Firmware-Updates, Problem melden (Bericht und letzte Session teilen, vorausgefülltes GitHub-Issue öffnen)
 
 ## Verbindung
 
