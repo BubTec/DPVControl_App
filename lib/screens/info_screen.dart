@@ -21,10 +21,10 @@ class _InfoScreenState extends State<InfoScreen> {
   void initState() {
     super.initState();
     final c = context.read<DeviceController>();
-    _url = TextEditingController(text: c.baseUrl);
+    _url = TextEditingController(text: c.homeUrl);
     // Prefs are loaded asynchronously: refresh the field once available.
     Future<void>.delayed(const Duration(seconds: 1), () {
-      if (mounted) setState(() => _url.text = c.baseUrl);
+      if (mounted && _url.text.isEmpty) setState(() => _url.text = c.homeUrl);
     });
   }
 
@@ -114,29 +114,33 @@ class _InfoScreenState extends State<InfoScreen> {
               controller: _url,
               keyboardType: TextInputType.url,
               decoration: const InputDecoration(
-                labelText: 'Geräteadresse',
-                helperText: 'Standard: http://4.3.2.1 (DPV-WLAN)',
+                labelText: 'Heimnetz-IP oder Geräteadresse',
+                helperText: 'Leer lassen, wenn nur das Geräte-WLAN genutzt wird.',
                 border: OutlineInputBorder(),
               ),
-              onSubmitted: (v) => c.setBaseUrl(v),
+              onSubmitted: (v) => c.setHomeUrl(v),
             ),
             const SizedBox(height: 12),
             Row(children: [
               Expanded(
                 child: FilledButton(
-                  onPressed: () => c.setBaseUrl(_url.text),
-                  child: const Text('Verbinden'),
+                  onPressed: () => c.setHomeUrl(_url.text),
+                  child: const Text('Speichern und verbinden'),
                 ),
               ),
               const SizedBox(width: 8),
               OutlinedButton(
                 onPressed: () {
-                  _url.text = DpvClient.defaultBaseUrl;
-                  c.setBaseUrl(_url.text);
+                  _url.clear();
+                  c.setHomeUrl('');
                 },
-                child: const Text('Standard'),
+                child: const Text('Löschen'),
               ),
             ]),
+            const SizedBox(height: 8),
+            Text('Gespeichertes Heimnetz: ${c.homeUrl.isEmpty ? "nicht eingerichtet" : c.homeUrl}\n'
+                'Heimnetz wird bevorzugt; sonst wird das Geräte-WLAN verwendet. '
+                'Die Heimnetz-IP wird auch aus dem Gerätestatus übernommen.'),
             if (c.lastError != null && !c.isConnected) ...[
               const SizedBox(height: 8),
               Text(c.lastError!,

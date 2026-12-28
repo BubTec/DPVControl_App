@@ -24,10 +24,12 @@ class WifiNetwork {
 class DeviceController extends ChangeNotifier {
   DeviceController({DpvClient? client, bool autoStart = true})
       : _client = client ?? DpvClient() {
+    _apUrl = _client.baseUrl;
     if (autoStart) unawaited(start());
   }
 
   static const _prefsUrlKey = 'device_url';
+  static const _prefsHomeUrlKey = 'home_device_url';
   static const _prefsSsidKey = 'wifi_ssid';
   static const _prefsPasswordKey = 'wifi_password';
   static const _prefsAutoJoinKey = 'wifi_auto_join';
@@ -63,6 +65,8 @@ class DeviceController extends ChangeNotifier {
   bool _wifiSetupRequested = false;
   String? _wifiSetupHint;
   bool _autoJoin = true;
+  String _homeUrl = '';
+  String _apUrl = DpvClient.defaultBaseUrl;
 
   DpvClient get client => _client;
   ConnectionPhase get phase => _phase;
@@ -73,6 +77,7 @@ class DeviceController extends ChangeNotifier {
   DpvVersion? get version => _version;
   String? get lastError => _lastError;
   String get baseUrl => _client.baseUrl;
+  String get homeUrl => _homeUrl;
   String get wifiSsid => _wifiSsid;
   String get wifiPassword => _wifiPassword;
   bool get autoJoinWifi => _autoJoin;
@@ -137,7 +142,15 @@ class DeviceController extends ChangeNotifier {
   Future<void> start() async {
     final prefs = await SharedPreferences.getInstance();
     final saved = prefs.getString(_prefsUrlKey);
-    if (saved != null && saved.isNotEmpty) _client.baseUrl = saved;
+    _homeUrl = prefs.getString(_prefsHomeUrlKey) ?? '';
+    if (saved != null && saved.isNotEmpty) {
+      _client.baseUrl = saved;
+      if (_isApAddress) {
+        _apUrl = _client.baseUrl;
+      } else if (_homeUrl.isEmpty) {
+        _homeUrl = _client.baseUrl;
+      }
+    }
     _wifiSsid = prefs.getString(_prefsSsidKey) ?? '';
     _wifiPassword = prefs.getString(_prefsPasswordKey) ?? '';
     _wifiConfigured = prefs.getBool(_prefsWifiConfiguredKey) ?? false;
@@ -149,7 +162,38 @@ class DeviceController extends ChangeNotifier {
     _client.baseUrl = url;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_prefsUrlKey, _client.baseUrl);
+    if (_isApAddress) {
+      _apUrl = _client.baseUrl;
+    } else {
+      _homeUrl = _client.baseUrl;
+      await prefs.setString(_prefsHomeUrlKey, _homeUrl);
+    }
     await connect();
+  }
+
+  Future<void> setHomeUrl(String url) async {
+    final trimmed = url.trim();
+    _homeUrl = trimmed.isEmpty ? '' : DpvClient.normalizeBaseUrl(trimmed);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_prefsHomeUrlKey, _homeUrl);
+    await connect();
+  }
+
+  Future<void> _rememberHomeAddress(DpvStatus status) async {
+    final ip = status.staIp.trim();
+    final parts = ip.split('.');
+    if (parts.length != 4 ||
+        parts.any((p) => int.tryParse(p) == null ||
+            int.parse(p) < 0 || int.parse(p) > 255) ||
+        ip == '0.0.0.0' || ip == '4.3.2.1' || ip == '192.168.4.1') {
+      return;
+    }
+    final url = DpvClient.normalizeBaseUrl(ip);
+    if (url == _homeUrl) return;
+    _homeUrl = url;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_prefsHomeUrlKey, url);
+    _notify();
   }
 
   Future<void> setWifi({required String ssid, required String password, required bool autoJoin}) async {
@@ -202,6 +246,17 @@ class DeviceController extends ChangeNotifier {
     }
   }
 
+  Future<void> _releaseWifi() async {
+    if (defaultTargetPlatform != TargetPlatform.android) return;
+    try {
+      await _networkChannel.invokeMethod<void>('releaseWifi');
+    } on PlatformException {
+      // The default route may still be usable.
+    } on MissingPluginException {
+      // Non-Android tests and older platform implementations.
+    }
+  }
+
   /// [join]: allow joining the device WiFi (only for user-triggered attempts,
   /// the background retry must not pop up system dialogs).
   Future<void> connect({bool join = true}) async {
@@ -211,6 +266,26 @@ class DeviceController extends ChangeNotifier {
     _missedPolls = 0;
     _notify();
 
+    if (_homeUrl.isNotEmpty) {
+      await _releaseWifi();
+      _client.baseUrl = _homeUrl;
+      try {
+        _status = await _client.getStatus();
+        _phase = ConnectionPhase.connected;
+        _joinTriedThisOutage = false;
+        _notify();
+        _liveSeq = 0;
+        _live.clear();
+        _pushLive(_status);
+        unawaited(_rememberHomeAddress(_status));
+        unawaited(_loadDeviceInfo());
+        _schedule();
+        return;
+      } on DpvApiException catch (e) {
+        _log('Heimnetz ${_client.baseUrl} nicht erreichbar: ${e.message}');
+      }
+    }
+    _client.baseUrl = _apUrl;
     await _bindWifi();
     try {
       _status = await _client.getStatus();
@@ -220,6 +295,7 @@ class DeviceController extends ChangeNotifier {
       _liveSeq = 0;
       _live.clear();
       _pushLive(_status);
+      unawaited(_rememberHomeAddress(_status));
       unawaited(_loadDeviceInfo());
     } on DpvApiException catch (e) {
       _lastError = e.message;
@@ -259,6 +335,7 @@ class DeviceController extends ChangeNotifier {
         _liveSeq = 0;
         _live.clear();
         _pushLive(_status);
+        unawaited(_rememberHomeAddress(_status));
         unawaited(_loadDeviceInfo());
       } else {
         _phase = ConnectionPhase.disconnected;
@@ -317,6 +394,7 @@ class DeviceController extends ChangeNotifier {
   Future<void> _pollStatus() async {
     try {
       _status = await _client.getStatus();
+      unawaited(_rememberHomeAddress(_status));
       _missedPolls = 0;
       _lastError = null;
       _pushLive(_status);

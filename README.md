@@ -15,9 +15,15 @@ Android-App (Flutter) zur Fernsteuerung und Überwachung des DPVControl-Controll
 
 ## Verbindung
 
-Mit dem WLAN des Geräts verbinden (Standard-SSID `DPVControl`). Standardadresse ist
-`http://4.3.2.1`; im Heimnetz-Betrieb die IP im Tab *Info* eintragen. Die App bindet unter
-Android ihren Netzwerkverkehr an das WLAN, auch wenn dieses kein Internet hat.
+Das Gerät muss für den Heimnetz-Betrieb im Tab *Setup* mit dem Heim-WLAN
+verbunden werden. Seine IP lässt sich im Tab *Info* eintragen; zeigt das Gerät
+sie bei einer Verbindung über sein eigenes WLAN an, merkt die App sie sich
+automatisch. Bei einer neuen Verbindung versucht die App zuerst die gespeicherte
+Heimnetzadresse und fällt sonst auf das Geräte-WLAN zurück (Standard-SSID
+`DPVControl`, Adresse `http://4.3.2.1`). Ein WLAN-Wechsel kann unter Android
+eine Bestätigung erfordern. Ändert sich die Heimnetz-IP, muss sie gegebenenfalls
+erneut eingetragen oder über das Geräte-WLAN übernommen werden; ein Netzwerkscan
+findet nicht statt. Eine feste DHCP-Zuordnung im Router vermeidet IP-Wechsel.
 
 Die Firmware bearbeitet immer nur eine Anfrage; die App serialisiert deshalb alle Requests.
 

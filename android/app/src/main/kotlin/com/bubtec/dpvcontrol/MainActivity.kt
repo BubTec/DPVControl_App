@@ -31,6 +31,12 @@ class MainActivity : FlutterActivity() {
             .setMethodCallHandler { call, result ->
                 when (call.method) {
                     "bindWifi" -> bindWifi(result)
+                    "releaseWifi" -> {
+                        val cm = connectivity()
+                        releaseJoin(cm)
+                        cm.bindProcessToNetwork(null)
+                        result.success(null)
+                    }
                     "joinWifi" -> joinWifi(
                         call.argument<String>("ssid"),
                         call.argument<String>("password"),
