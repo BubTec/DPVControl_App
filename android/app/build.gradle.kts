@@ -5,6 +5,8 @@
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+val releaseKeystore = providers.environmentVariable("APK_KEYSTORE_PATH")
+
 android {
     namespace = "com.bubtec.dpvcontrol"
     compileSdk = flutter.compileSdkVersion
@@ -29,11 +31,23 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        if (releaseKeystore.isPresent) {
+            create("release") {
+                storeFile = file(releaseKeystore.get())
+                storePassword = providers.environmentVariable("APK_KEYSTORE_PASSWORD").get()
+                keyAlias = providers.environmentVariable("APK_KEY_ALIAS").get()
+                keyPassword = providers.environmentVariable("APK_KEY_PASSWORD").get()
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            // Local development can still use the debug key. Tagged CI builds require a release key.
+            signingConfig = signingConfigs.getByName(
+                if (releaseKeystore.isPresent) "release" else "debug"
+            )
         }
     }
 }

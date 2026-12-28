@@ -11,7 +11,7 @@ Android-App (Flutter) zur Fernsteuerung und Überwachung des DPVControl-Controll
 - **Daten**: Live-Diagramme (Spannung, Ladezustand, Strom, eRPM, Duty, Temperaturen)
 - **Sessions**: Sessions des Geräts auflisten, Diagramme ansehen, CSV teilen, alle löschen
 - **Setup**: alle Geräteeinstellungen bearbeiten (Werte werden gegen die API-Grenzen geprüft), Werkseinstellungen
-- **Info**: Geräteadresse, Firmware, WLAN-Status, Neustart, VESC-Bridge-Modus
+- **Info**: Geräteadresse, Firmware, WLAN-Status, Neustart, VESC-Bridge-Modus, App-Updates
 
 ## Verbindung
 
@@ -20,6 +20,38 @@ Mit dem WLAN des Geräts verbinden (Standard-SSID `DPVControl`). Standardadresse
 Android ihren Netzwerkverkehr an das WLAN, auch wenn dieses kein Internet hat.
 
 Die Firmware bearbeitet immer nur eine Anfrage; die App serialisiert deshalb alle Requests.
+
+## Android-App-Updates veröffentlichen
+
+GitHub Actions baut und testet die App bei Änderungen auf `main` und stellt
+`app-release.apk` im jeweiligen Lauf unter **Artifacts** bereit. Unter
+**Actions → Build and publish APK → Run workflow** lässt sich auch manuell
+eine Test-APK bauen.
+
+Die App prüft beim Start und beim Zurückkehren in die App, ob ein neueres
+stabiles GitHub-Release mit `app-release.apk` verfügbar ist. Unter
+**Info → App-Updates** lässt sich die Suche auch manuell starten. Über
+**Aktualisieren** lädt die App die APK herunter und öffnet den Android-Installer.
+Falls Android zuerst die Installation aus dieser Quelle freigeben lässt, nach
+der Freigabe zur App zurückkehren und erneut auf **Aktualisieren** tippen.
+
+1. In GitHub Actions die Secrets `APK_KEYSTORE_BASE64` (Keystore als Base64),
+   `APK_KEYSTORE_PASSWORD`, `APK_KEY_ALIAS` und `APK_KEY_PASSWORD` hinterlegen.
+   Für alle Releases denselben Signaturschlüssel verwenden. Bisherige Builds
+   mit einem anderen Schlüssel lassen sich nicht direkt durch das erste
+   Release ersetzen; bei einer nötigen Neuinstallation gehen lokale App-Daten
+   verloren.
+2. Der Workflow veröffentlicht standardmäßig im Quell-Repository. Ist dieses
+   privat, die Actions-Variable `APK_RELEASE_REPOSITORY` auf ein öffentliches
+   Release-Repository (`Owner/Repo`) setzen. Zusätzlich `APK_RELEASE_TOKEN` als
+   Actions-Secret mit Schreibzugriff auf **Contents** dieses Release-Repositorys
+   hinterlegen. Dort werden nur das Release und die APK veröffentlicht.
+3. Für eine neue Veröffentlichung die Version in `pubspec.yaml` und die
+   Buildnummer nach `+` erhöhen und nach `main` pushen. Mit eingerichteter
+   Signatur erstellt der Workflow automatisch das Release (für `2.1.0+3`
+   beispielsweise `v2.1.0`) mit `app-release.apk`. Bestehende Releases werden
+   nicht überschrieben. Alternativ einen passenden Git-Tag pushen oder den
+   Workflow auf `main` mit **Publish a signed release from main** starten.
 
 ## Entwicklung
 

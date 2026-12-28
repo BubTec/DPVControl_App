@@ -7,7 +7,9 @@ import '../widgets/common.dart';
 import '../widgets/wifi_setup_dialog.dart';
 
 class InfoScreen extends StatefulWidget {
-  const InfoScreen({super.key});
+  const InfoScreen({super.key, this.appUpdates});
+
+  final Widget? appUpdates;
 
   @override
   State<InfoScreen> createState() => _InfoScreenState();
@@ -101,6 +103,10 @@ class _InfoScreenState extends State<InfoScreen> {
           ]),
         ),
         const SizedBox(height: 8),
+        if (widget.appUpdates case final appUpdates?) ...[
+          appUpdates,
+          const SizedBox(height: 12),
+        ],
         SectionCard(
           title: 'Verbindung',
           child: Column(children: [
