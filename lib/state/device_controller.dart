@@ -58,6 +58,7 @@ class DeviceController extends ChangeNotifier {
   int _missedPolls = 0;
   int _liveSeq = 0;
   bool _joining = false;
+  bool _updatingFirmware = false;
   bool _joinTriedThisOutage = false;
   String _wifiSsid = '';
   String _wifiPassword = '';
@@ -70,7 +71,9 @@ class DeviceController extends ChangeNotifier {
 
   DpvClient get client => _client;
   ConnectionPhase get phase => _phase;
-  bool get isConnected => _phase == ConnectionPhase.connected;
+  bool get isConnected =>
+      _phase == ConnectionPhase.connected && !_updatingFirmware;
+  bool get isUpdatingFirmware => _updatingFirmware;
   bool get isConnecting => _phase == ConnectionPhase.connecting;
   DpvStatus get status => _status;
   DpvSettings? get settings => _settings;
@@ -260,8 +263,10 @@ class DeviceController extends ChangeNotifier {
   /// [join]: allow joining the device WiFi (only for user-triggered attempts,
   /// the background retry must not pop up system dialogs).
   Future<void> connect({bool join = true}) async {
+    if (_updatingFirmware) return;
     _timer?.cancel();
     _phase = ConnectionPhase.connecting;
+    _version = null;
     _lastError = null;
     _missedPolls = 0;
     _notify();
@@ -346,12 +351,20 @@ class DeviceController extends ChangeNotifier {
   }
 
   Future<void> _loadDeviceInfo() async {
+    final address = baseUrl;
     try {
-      _settings = await _client.getSettings();
-      _version = await _client.getVersion();
+      final settings = await _client.getSettings();
+      if (!isConnected || baseUrl != address) return;
+      _settings = settings;
+      final version = await _client.getVersion();
+      if (!isConnected || baseUrl != address) return;
+      _version = version;
       _notify();
       final history = await _client.getData(count: 120);
-      if (_live.length <= 1 && history.isNotEmpty) {
+      if (isConnected &&
+          baseUrl == address &&
+          _live.length <= 1 &&
+          history.isNotEmpty) {
         _live
           ..clear()
           ..addAll(history);
@@ -366,12 +379,12 @@ class DeviceController extends ChangeNotifier {
 
   void _schedule() {
     _timer?.cancel();
-    if (_disposed || _paused) return;
+    if (_disposed || _paused || _updatingFirmware) return;
     _timer = Timer(isConnected ? _pollInterval : _retryInterval, _tick);
   }
 
   Future<void> _tick() async {
-    if (_disposed || _paused) return;
+    if (_disposed || _paused || _updatingFirmware) return;
     if (_polling || _joining) {
       _schedule();
       return;
@@ -447,6 +460,7 @@ class DeviceController extends ChangeNotifier {
   /// Runs a device command and refreshes the status afterwards.
   /// Returns an error text, or null on success.
   Future<String?> run(Future<void> Function() command) async {
+    if (_updatingFirmware) return 'Firmware-Update läuft.';
     try {
       await command();
       try {
@@ -502,6 +516,7 @@ class DeviceController extends ChangeNotifier {
 
   /// The device restarts; wait for it to come back.
   Future<String?> reboot() async {
+    if (_updatingFirmware) return 'Firmware-Update läuft.';
     try {
       await _client.reboot();
     } on DpvApiException catch (e) {
@@ -510,6 +525,33 @@ class DeviceController extends ChangeNotifier {
     _phase = ConnectionPhase.disconnected;
     _notify();
     return null;
+  }
+
+  Future<void> updateFirmware(
+    String url, {
+    required String expectedBaseUrl,
+    required String expectedVersion,
+  }) async {
+    if (!isConnected ||
+        baseUrl != expectedBaseUrl ||
+        _version?.version != expectedVersion) {
+      throw DpvApiException('Die Geräteverbindung hat sich geändert.');
+    }
+    if (_status.motorOn) {
+      throw DpvApiException('Motor läuft – zuerst stoppen.');
+    }
+    _updatingFirmware = true;
+    _timer?.cancel();
+    _notify();
+    try {
+      await _client.updateFirmware(url, expectedBaseUrl: expectedBaseUrl);
+      _version = null;
+      _phase = ConnectionPhase.disconnected;
+    } finally {
+      _updatingFirmware = false;
+      _notify();
+      _schedule();
+    }
   }
 
   void _notify() {

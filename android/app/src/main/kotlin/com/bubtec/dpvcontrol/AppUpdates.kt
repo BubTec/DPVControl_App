@@ -28,6 +28,15 @@ internal class AppUpdates(private val activity: MainActivity, messenger: BinaryM
                 when (call.method) {
                     "installedVersion" -> result.success(installedPackage().versionName)
                     "latestRelease" -> result.success(latestRelease(repository(call.argument("repository"))))
+                    "openFirmwarePage" -> {
+                        val uri = Uri.parse(call.argument<String>("url").orEmpty())
+                        if (uri.scheme !in setOf("http", "https") || uri.host.isNullOrEmpty() ||
+                            uri.encodedUserInfo != null || uri.path != "/update"
+                        ) {
+                            throw UpdateException("Die Adresse der Firmware-Update-Seite ist ungültig.")
+                        }
+                        openAndroidActivity(Intent(Intent.ACTION_VIEW, uri), result, opened = true)
+                    }
                     "install" -> install(
                         repository(call.argument("repository")),
                         call.argument<String>("tag").orEmpty(),
@@ -89,7 +98,7 @@ internal class AppUpdates(private val activity: MainActivity, messenger: BinaryM
             openAndroidActivity(
                 Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${activity.packageName}")),
                 result,
-                installing = false
+                opened = false
             )
             return
         }
@@ -107,7 +116,7 @@ internal class AppUpdates(private val activity: MainActivity, messenger: BinaryM
                     .setDataAndType(uri, "application/vnd.android.package-archive")
                     .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION),
                 result,
-                installing = true
+                opened = true
             )
         } catch (error: Exception) {
             apk.delete()
@@ -192,19 +201,19 @@ internal class AppUpdates(private val activity: MainActivity, messenger: BinaryM
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) info.longVersionCode
         else info.versionCode.toLong()
 
-    private fun openAndroidActivity(intent: Intent, result: MethodChannel.Result, installing: Boolean) {
+    private fun openAndroidActivity(intent: Intent, result: MethodChannel.Result, opened: Boolean) {
         activity.runOnUiThread {
             try {
                 if (activity.isFinishing || activity.isDestroyed) {
                     result.error("activity_closed", "Öffne DPVControl erneut, um das Update zu installieren.", null)
                 } else {
                     activity.startActivity(intent)
-                    result.success(installing)
+                    result.success(opened)
                 }
             } catch (_: android.content.ActivityNotFoundException) {
-                result.error("installer_unavailable", "Android konnte den Installationsdialog nicht öffnen.", null)
+                result.error("activity_unavailable", "Android konnte die Seite oder den Dialog nicht öffnen.", null)
             } catch (_: SecurityException) {
-                result.error("install_blocked", "Android erlaubt diese Installation nicht.", null)
+                result.error("activity_blocked", "Android erlaubt das Öffnen dieser Seite oder dieses Dialogs nicht.", null)
             }
         }
     }

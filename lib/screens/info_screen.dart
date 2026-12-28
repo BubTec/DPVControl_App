@@ -1,9 +1,12 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../api/dpv_client.dart';
 import '../state/device_controller.dart';
 import '../widgets/common.dart';
+import '../widgets/firmware_update_card.dart';
 import '../widgets/wifi_setup_dialog.dart';
 
 class InfoScreen extends StatefulWidget {
@@ -61,7 +64,7 @@ class _InfoScreenState extends State<InfoScreen> {
           'inaktiv. Aus- und wieder Einschalten kehrt zur normalen Firmware zurück.',
       action: 'Starten',
     );
-    if (!ok || !mounted) return;
+    if (!ok || !mounted || !c.isConnected) return;
     try {
       final port = await c.client.startVescBridge();
       if (mounted) {
@@ -207,6 +210,10 @@ class _InfoScreenState extends State<InfoScreen> {
           ]),
         ),
         const SizedBox(height: 12),
+        if (Platform.isAndroid) ...[
+          const FirmwareUpdateCard(),
+          const SizedBox(height: 12),
+        ],
         SectionCard(
           title: 'Wartung',
           child: Column(children: [

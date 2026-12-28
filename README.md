@@ -2,7 +2,7 @@
 
 Android-App (Flutter) zur Fernsteuerung und Überwachung des DPVControl-Controllers
 (Diver Propulsion Vehicle). Die App spricht die REST-API des Geräts an
-(`docs/api-specification.yaml`, Stand API 1.8.0 aus dem `dev`-Branch von DPVControl).
+(`docs/api-specification.yaml`, Stand API 1.9.1 der DPVControl-Firmware 3.0.9).
 
 ## Funktionen
 
@@ -11,7 +11,7 @@ Android-App (Flutter) zur Fernsteuerung und Überwachung des DPVControl-Controll
 - **Daten**: Live-Diagramme (Spannung, Ladezustand, Strom, eRPM, Duty, Temperaturen)
 - **Sessions**: Sessions des Geräts auflisten, Diagramme ansehen, CSV teilen, alle löschen
 - **Setup**: alle Geräteeinstellungen bearbeiten (Werte werden gegen die API-Grenzen geprüft), Werkseinstellungen
-- **Info**: Geräteadresse, Firmware, WLAN-Status, Neustart, VESC-Bridge-Modus, App-Updates
+- **Info**: Geräteadresse, WLAN-Status, Neustart, VESC-Bridge-Modus, App- und Firmware-Updates
 
 ## Verbindung
 
@@ -27,9 +27,22 @@ findet nicht statt. Eine feste DHCP-Zuordnung im Router vermeidet IP-Wechsel.
 
 Die Firmware bearbeitet immer nur eine Anfrage; die App serialisiert deshalb alle Requests.
 
+## Controller-Firmware aktualisieren
+
+Unter **Info → Controller-Firmware** prüft die App ab Firmware 3.0.8 auf
+neuere stabile DPVControl-Releases. Nach Bestätigung lädt der Controller
+`firmware.bin` selbst über sein Heim-WLAN mit Internetzugang, installiert die
+Firmware und startet neu. Die Handy-App wird dabei nicht aktualisiert.
+
+Für ältere Firmware oder Entwicklungsstände ohne automatische Update-Funktion
+öffnet **Manuelle Update-Seite öffnen** das Upload-Formular des Controllers
+im Browser. Das Handy muss dafür mit dem Heimnetz oder dem Geräte-WLAN
+verbunden sein.
+
 ## Android-App-Updates veröffentlichen
 
-GitHub Actions baut und testet die App bei Änderungen auf `main` und stellt
+GitHub Actions baut und testet die App, wenn ein Push auf `main` den App-Code,
+Android-Dateien, Assets oder Abhängigkeiten ändert. Der Workflow stellt
 `app-release.apk` im jeweiligen Lauf unter **Artifacts** bereit. Unter
 **Actions → Build and publish APK → Run workflow** lässt sich auch manuell
 eine Test-APK bauen.
@@ -74,7 +87,8 @@ flutter build apk --release   # build/app/outputs/flutter-apk/app-release.apk
 flutter run                   # Gerät per USB
 ```
 
-Unter Windows muss der Entwicklermodus aktiv sein (Symlinks für Plugins).
+Für die Entwicklung ist Flutter 3.38.1 oder neuer erforderlich. Unter Windows
+muss der Entwicklermodus aktiv sein (Symlinks für Plugins).
 
 ## Aufbau
 

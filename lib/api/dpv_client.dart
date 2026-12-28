@@ -75,8 +75,12 @@ class DpvClient {
     String path, {
     Object? body,
     Duration timeout = const Duration(seconds: 6),
+    String? expectedBaseUrl,
   }) {
     return _serialized(() async {
+      if (expectedBaseUrl != null && _baseUrl != expectedBaseUrl) {
+        throw DpvApiException('Die Geräteadresse hat sich geändert.');
+      }
       final uri = Uri.parse('$_baseUrl$path');
       final request = http.Request(method, uri);
       if (body != null) {
@@ -127,8 +131,15 @@ class DpvClient {
     String path, {
     Object? body,
     Duration timeout = const Duration(seconds: 6),
+    String? expectedBaseUrl,
   }) async {
-    final json = _decode(await _send('POST', path, body: body, timeout: timeout));
+    final json = _decode(await _send(
+      'POST',
+      path,
+      body: body,
+      timeout: timeout,
+      expectedBaseUrl: expectedBaseUrl,
+    ));
     if (json is! Map<String, dynamic>) {
       throw DpvApiException('Ungültige Antwort vom Gerät');
     }
@@ -230,6 +241,21 @@ class DpvClient {
   }
 
   Future<void> reboot() => _post('/api/reboot');
+
+  Future<void> updateFirmware(
+    String url, {
+    required String expectedBaseUrl,
+  }) async {
+    final reply = await _post(
+      '/api/firmware/update',
+      body: {'url': url},
+      timeout: const Duration(minutes: 4),
+      expectedBaseUrl: expectedBaseUrl,
+    );
+    if (reply['success'] != true) {
+      throw DpvApiException('Das Gerät hat das Update nicht bestätigt.');
+    }
+  }
 
   /// Restarts the device into VESC bridge mode; returns the TCP port.
   Future<int> startVescBridge() async {

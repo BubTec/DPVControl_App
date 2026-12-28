@@ -59,7 +59,7 @@ class ConnectionBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.watch<DeviceController>();
-    if (c.isConnected) return const SizedBox.shrink();
+    if (c.isConnected || c.isUpdatingFirmware) return const SizedBox.shrink();
     final scheme = Theme.of(context).colorScheme;
     return Material(
       color: scheme.errorContainer,
