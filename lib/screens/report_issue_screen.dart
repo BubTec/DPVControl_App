@@ -110,14 +110,19 @@ class _ReportIssueScreenState extends State<ReportIssueScreen> {
   Future<void> _openIssue() async {
     final report = _report;
     if (report == null) return;
+    // A browser tab is used on purpose: the GitHub app opens the link but
+    // ignores issue forms, so only the title would be prefilled there.
     var opened = false;
-    try {
-      opened = await launchUrl(
-        report.issueUri,
-        mode: LaunchMode.externalApplication,
-      );
-    } catch (_) {
-      opened = false;
+    for (final mode in [
+      LaunchMode.inAppBrowserView,
+      LaunchMode.externalApplication,
+    ]) {
+      try {
+        opened = await launchUrl(report.issueUri, mode: mode);
+      } catch (_) {
+        opened = false;
+      }
+      if (opened) break;
     }
     if (!opened && mounted) {
       reportResult(context, 'Der Browser konnte nicht geöffnet werden.');
@@ -147,7 +152,7 @@ class _ReportIssueScreenState extends State<ReportIssueScreen> {
             child: const Text(
               '1. "Dateien teilen" erstellt den Bericht und die letzte Session. '
               'Das funktioniert auch ohne Internet, zum Beispiel im Geräte-WLAN.\n'
-              '2. "GitHub-Formular öffnen" öffnet das vorausgefüllte Issue. '
+              '2. "GitHub-Formular öffnen" öffnet das vorausgefüllte Issue im Browser. '
               'Dafür brauchst du Internet und einen GitHub-Account.\n'
               '3. Lade die geteilten Dateien im Formular hoch und beschreibe das Problem.',
             ),
