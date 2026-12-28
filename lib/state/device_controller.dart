@@ -22,8 +22,10 @@ class DeviceController extends ChangeNotifier {
   static const _prefsSsidKey = 'wifi_ssid';
   static const _prefsPasswordKey = 'wifi_password';
   static const _prefsAutoJoinKey = 'wifi_auto_join';
-  static const defaultWifiSsid = 'DPVControl';
-  static const defaultWifiPassword = 'DPVControl';
+  static const _prefsWifiConfiguredKey = 'wifi_configured';
+
+  /// Only a suggestion in the setup dialog; the user may have renamed the network.
+  static const suggestedWifiSsid = 'DPVControl';
   static const _networkChannel = MethodChannel('dpvcontrol/network');
   static const liveBufferSize = 300;
   static const _pollInterval = Duration(seconds: 1);
@@ -46,8 +48,11 @@ class DeviceController extends ChangeNotifier {
   int _liveSeq = 0;
   bool _joining = false;
   bool _joinTriedThisOutage = false;
-  String _wifiSsid = defaultWifiSsid;
-  String _wifiPassword = defaultWifiPassword;
+  String _wifiSsid = '';
+  String _wifiPassword = '';
+  bool _wifiConfigured = false;
+  bool _wifiSetupRequested = false;
+  String? _wifiSetupHint;
   bool _autoJoin = true;
 
   DpvClient get client => _client;
@@ -63,6 +68,37 @@ class DeviceController extends ChangeNotifier {
   String get wifiPassword => _wifiPassword;
   bool get autoJoinWifi => _autoJoin;
   bool get isJoiningWifi => _joining;
+  bool get wifiConfigured => _wifiConfigured;
+
+  /// True when the UI should ask the user for the device WiFi (name + password).
+  bool get wifiSetupRequested => _wifiSetupRequested;
+
+  /// Why the setup is requested (e.g. wrong password), shown in the dialog.
+  String? get wifiSetupHint => _wifiSetupHint;
+
+  void requestWifiSetup([String? hint]) {
+    _wifiSetupHint = hint;
+    _wifiSetupRequested = true;
+    _notify();
+  }
+
+  void acknowledgeWifiSetup() {
+    _wifiSetupRequested = false;
+  }
+
+  /// Lists nearby WiFi names (needs location permission on Android).
+  /// Returns null when scanning is not possible or permission was denied.
+  Future<List<String>?> scanWifi() async {
+    if (defaultTargetPlatform != TargetPlatform.android) return null;
+    try {
+      final list = await _networkChannel
+          .invokeMethod<List<Object?>>('scanWifi')
+          .timeout(const Duration(seconds: 30));
+      return list?.whereType<String>().toList();
+    } catch (_) {
+      return null;
+    }
+  }
 
   /// Samples collected while the app is connected, oldest first.
   List<DpvDataPoint> get liveData => List.unmodifiable(_live);
@@ -74,8 +110,9 @@ class DeviceController extends ChangeNotifier {
     final prefs = await SharedPreferences.getInstance();
     final saved = prefs.getString(_prefsUrlKey);
     if (saved != null && saved.isNotEmpty) _client.baseUrl = saved;
-    _wifiSsid = prefs.getString(_prefsSsidKey) ?? defaultWifiSsid;
-    _wifiPassword = prefs.getString(_prefsPasswordKey) ?? defaultWifiPassword;
+    _wifiSsid = prefs.getString(_prefsSsidKey) ?? '';
+    _wifiPassword = prefs.getString(_prefsPasswordKey) ?? '';
+    _wifiConfigured = prefs.getBool(_prefsWifiConfiguredKey) ?? false;
     _autoJoin = prefs.getBool(_prefsAutoJoinKey) ?? true;
     await connect();
   }
@@ -88,13 +125,17 @@ class DeviceController extends ChangeNotifier {
   }
 
   Future<void> setWifi({required String ssid, required String password, required bool autoJoin}) async {
-    _wifiSsid = ssid.trim().isEmpty ? defaultWifiSsid : ssid.trim();
+    _wifiSsid = ssid.trim();
     _wifiPassword = password;
     _autoJoin = autoJoin;
+    _wifiConfigured = _wifiSsid.isNotEmpty;
+    _wifiSetupRequested = false;
+    _joinTriedThisOutage = false;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_prefsSsidKey, _wifiSsid);
     await prefs.setString(_prefsPasswordKey, _wifiPassword);
     await prefs.setBool(_prefsAutoJoinKey, _autoJoin);
+    await prefs.setBool(_prefsWifiConfiguredKey, _wifiConfigured);
     await connect();
   }
 
@@ -153,19 +194,27 @@ class DeviceController extends ChangeNotifier {
       var recovered = false;
       if (join && _autoJoin && _isApAddress) {
         _joinTriedThisOutage = true;
-        _joining = true;
-        _notify();
-        final joined = await _joinWifi();
-        _joining = false;
-        if (joined) {
-          try {
-            _status = await _client.getStatus();
-            recovered = true;
-          } on DpvApiException catch (e2) {
-            _lastError = e2.message;
-          }
+        if (!_wifiConfigured) {
+          _wifiSetupRequested = true;
+          _wifiSetupHint = null;
         } else {
-          _lastError = 'WLAN $_wifiSsid konnte nicht verbunden werden';
+          _joining = true;
+          _notify();
+          final joined = await _joinWifi();
+          _joining = false;
+          if (joined) {
+            try {
+              _status = await _client.getStatus();
+              recovered = true;
+            } on DpvApiException catch (e2) {
+              _lastError = e2.message;
+            }
+          } else {
+            _lastError = 'WLAN $_wifiSsid konnte nicht verbunden werden';
+            _wifiSetupHint =
+                'Verbindung mit "$_wifiSsid" fehlgeschlagen. Name und Passwort prüfen.';
+            _wifiSetupRequested = true;
+          }
         }
       }
       if (recovered) {

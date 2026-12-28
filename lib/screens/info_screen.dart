@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../api/dpv_client.dart';
 import '../state/device_controller.dart';
 import '../widgets/common.dart';
+import '../widgets/wifi_setup_dialog.dart';
 
 class InfoScreen extends StatefulWidget {
   const InfoScreen({super.key});
@@ -14,35 +15,20 @@ class InfoScreen extends StatefulWidget {
 
 class _InfoScreenState extends State<InfoScreen> {
   late final TextEditingController _url;
-  late final TextEditingController _ssid;
-  late final TextEditingController _password;
-  late bool _autoJoin;
-
   @override
   void initState() {
     super.initState();
     final c = context.read<DeviceController>();
     _url = TextEditingController(text: c.baseUrl);
-    _ssid = TextEditingController(text: c.wifiSsid);
-    _password = TextEditingController(text: c.wifiPassword);
-    _autoJoin = c.autoJoinWifi;
-    // Prefs are loaded asynchronously: refresh the fields once available.
+    // Prefs are loaded asynchronously: refresh the field once available.
     Future<void>.delayed(const Duration(seconds: 1), () {
-      if (!mounted) return;
-      setState(() {
-        _url.text = c.baseUrl;
-        _ssid.text = c.wifiSsid;
-        _password.text = c.wifiPassword;
-        _autoJoin = c.autoJoinWifi;
-      });
+      if (mounted) setState(() => _url.text = c.baseUrl);
     });
   }
 
   @override
   void dispose() {
     _url.dispose();
-    _ssid.dispose();
-    _password.dispose();
     super.dispose();
   }
 
@@ -140,41 +126,33 @@ class _InfoScreenState extends State<InfoScreen> {
         SectionCard(
           title: 'Gerät-WLAN',
           child: Column(children: [
+            ValueTile(
+              label: 'Gespeichertes WLAN',
+              value: c.wifiConfigured ? c.wifiSsid : 'nicht eingerichtet',
+              icon: Icons.wifi,
+            ),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               title: const Text('WLAN automatisch verbinden'),
               subtitle: const Text(
-                  'Die App verbindet sich selbst mit dem DPV-WLAN (Android fragt einmal nach).'),
-              value: _autoJoin,
-              onChanged: (v) => setState(() => _autoJoin = v),
+                  'Die App verbindet sich selbst mit dem gespeicherten WLAN.'),
+              value: c.autoJoinWifi,
+              onChanged: c.wifiConfigured
+                  ? (v) => c.setWifi(
+                        ssid: c.wifiSsid,
+                        password: c.wifiPassword,
+                        autoJoin: v,
+                      )
+                  : null,
             ),
-            const SizedBox(height: 8),
-            TextField(
-              controller: _ssid,
-              decoration: const InputDecoration(
-                labelText: 'SSID',
-                border: OutlineInputBorder(),
-              ),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: _password,
-              obscureText: true,
-              decoration: const InputDecoration(
-                labelText: 'Passwort (leer = offenes WLAN)',
-                border: OutlineInputBorder(),
-              ),
-            ),
-            const SizedBox(height: 12),
             SizedBox(
               width: double.infinity,
-              child: FilledButton(
-                onPressed: () => c.setWifi(
-                  ssid: _ssid.text,
-                  password: _password.text,
-                  autoJoin: _autoJoin,
-                ),
-                child: const Text('Speichern und verbinden'),
+              child: FilledButton.icon(
+                icon: const Icon(Icons.wifi_password),
+                label: Text(c.wifiConfigured
+                    ? 'WLAN / Passwort ändern'
+                    : 'WLAN einrichten'),
+                onPressed: () => showWifiSetupDialog(context, c),
               ),
             ),
           ]),

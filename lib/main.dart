@@ -9,6 +9,7 @@ import 'screens/settings_screen.dart';
 import 'screens/status_screen.dart';
 import 'state/device_controller.dart';
 import 'widgets/common.dart';
+import 'widgets/wifi_setup_dialog.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -84,8 +85,22 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
         .setPaused(state != AppLifecycleState.resumed);
   }
 
+  bool _wifiDialogOpen = false;
+
+  void _maybeAskWifi(DeviceController c) {
+    if (!c.wifiSetupRequested || _wifiDialogOpen) return;
+    _wifiDialogOpen = true;
+    c.acknowledgeWifiSetup();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
+      await showWifiSetupDialog(context, c);
+      _wifiDialogOpen = false;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
+    _maybeAskWifi(context.watch<DeviceController>());
     final screens = <Widget>[
       const StatusScreen(),
       const RemoteScreen(),
