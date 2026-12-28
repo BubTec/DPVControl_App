@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
@@ -110,6 +111,13 @@ class _ReportIssueScreenState extends State<ReportIssueScreen> {
   Future<void> _openIssue() async {
     final report = _report;
     if (report == null) return;
+    // GitHub does not reliably prefill issue forms from the URL, so the
+    // report is also placed on the clipboard to be pasted into the form.
+    await Clipboard.setData(ClipboardData(text: report.reportText));
+    if (mounted) {
+      showSnack(context, 'Bericht in die Zwischenablage kopiert. '
+          'Im Formular einfügen.');
+    }
     // A browser tab is used on purpose: the GitHub app opens the link but
     // ignores issue forms, so only the title would be prefilled there.
     var opened = false;
@@ -152,9 +160,11 @@ class _ReportIssueScreenState extends State<ReportIssueScreen> {
             child: const Text(
               '1. "Dateien teilen" erstellt den Bericht und die letzte Session. '
               'Das funktioniert auch ohne Internet, zum Beispiel im Geräte-WLAN.\n'
-              '2. "GitHub-Formular öffnen" öffnet das vorausgefüllte Issue im Browser. '
+              '2. "GitHub-Formular öffnen" kopiert den Bericht in die Zwischenablage '
+              'und öffnet das Issue im Browser. '
               'Dafür brauchst du Internet und einen GitHub-Account.\n'
-              '3. Lade die geteilten Dateien im Formular hoch und beschreibe das Problem.',
+              '3. Füge den Bericht im Feld "Device and app information" ein, '
+              'lade die geteilten Dateien hoch und beschreibe das Problem.',
             ),
           ),
           const SizedBox(height: 12),

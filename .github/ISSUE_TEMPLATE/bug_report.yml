@@ -30,5 +30,5 @@ body:
     id: app_info
     attributes:
       label: Device and app information
-      description: Filled in automatically by the app. Please do not edit.
+      description: Paste the report copied by the app (it may also be prefilled).
       render: text
