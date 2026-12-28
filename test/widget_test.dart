@@ -7,6 +7,31 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
 void main() {
+  testWidgets('wifi setup dialog renders fields and found networks', (tester) async {
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        const MethodChannel('dpvcontrol/network'), (call) async {
+      if (call.method == 'scanWifi') return ['Nachbar', 'DPVControl'];
+      return true;
+    });
+    final controller = DeviceController(
+      client: DpvClient(baseUrl: 'http://dpv.test', httpClient: MockClient((_) async => http.Response('', 500))),
+      autoStart: false,
+    );
+    await tester.pumpWidget(DpvControlApp(controller: controller));
+    controller.requestWifiSetup('Test-Hinweis');
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(find.text('WLAN des DPV einrichten'), findsOneWidget);
+    expect(find.text('Test-Hinweis'), findsOneWidget);
+    expect(find.text('WLAN-Name (SSID)'), findsOneWidget);
+    expect(find.text('DPVControl'), findsWidgets);
+    expect(find.text('Nachbar'), findsOneWidget);
+    expect(find.text('Speichern und verbinden'), findsOneWidget);
+    controller.dispose();
+  });
+
   testWidgets('app shows status and navigates to all tabs', (tester) async {
     final client = DpvClient(
       baseUrl: 'http://dpv.test',

@@ -132,22 +132,17 @@ class _WifiSetupDialogState extends State<_WifiSetupDialog> {
                 ),
               ),
             if (_found.isNotEmpty)
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxHeight: 160),
-                child: ListView(
-                  shrinkWrap: true,
-                  children: [
-                    for (final name in _found)
-                      ListTile(
-                        dense: true,
-                        contentPadding: EdgeInsets.zero,
-                        leading: const Icon(Icons.wifi, size: 20),
-                        title: Text(name),
-                        selected: name == _ssid.text,
-                        onTap: () => setState(() => _ssid.text = name),
-                      ),
-                  ],
-                ),
+              Wrap(
+                spacing: 8,
+                children: [
+                  for (final name in _found.take(12))
+                    ChoiceChip(
+                      avatar: const Icon(Icons.wifi, size: 16),
+                      label: Text(name),
+                      selected: name == _ssid.text,
+                      onSelected: (_) => setState(() => _ssid.text = name),
+                    ),
+                ],
               ),
             const SizedBox(height: 8),
             TextField(
