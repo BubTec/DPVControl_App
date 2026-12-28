@@ -85,6 +85,22 @@ class _InfoScreenState extends State<InfoScreen> {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 24),
+          child: Column(children: [
+            // Transparent logo, tinted to the current text color (dark/light mode).
+            Image.asset(
+              'assets/logo.png',
+              height: 56,
+              color: Theme.of(context).colorScheme.onSurface,
+              semanticLabel: 'DPVControl',
+            ),
+            const SizedBox(height: 4),
+            Text('Your DIY diving vehicle',
+                style: Theme.of(context).textTheme.bodySmall),
+          ]),
+        ),
+        const SizedBox(height: 8),
         SectionCard(
           title: 'Verbindung',
           child: Column(children: [
