@@ -1,264 +1,177 @@
-
-
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:dpvcontrol_flutter/services/dpv_api_service.dart';
 
-class InfoScreen extends StatelessWidget {
-  const InfoScreen({Key? key}) : super(key: key);
+import '../api/dpv_client.dart';
+import '../state/device_controller.dart';
+import '../widgets/common.dart';
+
+class InfoScreen extends StatefulWidget {
+  const InfoScreen({super.key});
+
+  @override
+  State<InfoScreen> createState() => _InfoScreenState();
+}
+
+class _InfoScreenState extends State<InfoScreen> {
+  late final TextEditingController _url;
+
+  @override
+  void initState() {
+    super.initState();
+    _url = TextEditingController(text: context.read<DeviceController>().baseUrl);
+  }
+
+  @override
+  void dispose() {
+    _url.dispose();
+    super.dispose();
+  }
+
+  Future<void> _reboot() async {
+    final c = context.read<DeviceController>();
+    final ok = await confirm(
+      context,
+      title: 'Gerät neu starten?',
+      message:
+          'Der ESP32 startet neu und ist ca. 30 Sekunden nicht erreichbar. '
+          'Der Motor wird gestoppt.',
+      action: 'Neustart',
+      destructive: true,
+    );
+    if (!ok || !mounted) return;
+    final error = await c.reboot();
+    if (mounted) reportResult(context, error, 'Neustart ausgelöst');
+  }
+
+  Future<void> _vescBridge() async {
+    final c = context.read<DeviceController>();
+    final ok = await confirm(
+      context,
+      title: 'VESC-Bridge starten?',
+      message:
+          'Das Gerät startet im Bridge-Modus neu (nur WLAN + VESC-Durchleitung, '
+          'TCP-Port 65102). Motorsteuerung, Tasten und Aufzeichnung sind dann '
+          'inaktiv. Aus- und wieder Einschalten kehrt zur normalen Firmware zurück.',
+      action: 'Starten',
+    );
+    if (!ok || !mounted) return;
+    try {
+      final port = await c.client.startVescBridge();
+      if (mounted) {
+        showSnack(context,
+            'VESC-Bridge startet: ${Uri.parse(c.baseUrl).host}:$port');
+      }
+    } on DpvApiException catch (e) {
+      if (mounted) {
+        reportResult(
+            context,
+            e.statusCode == 409
+                ? 'Motor läuft – zuerst stoppen.'
+                : e.message);
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    final apiService = Provider.of<DPVApiService>(context);
-    
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('System Information'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh),
-            onPressed: () => apiService.loadVersion(),
-          ),
-        ],
-      ),
-      body: apiService.isConnected
-          ? _buildInfoView(apiService)
-          : _buildDisconnectedView(),
-    );
-  }
+    final c = context.watch<DeviceController>();
+    final s = c.status;
 
-  Widget _buildInfoView(DPVApiService apiService) {
-    final dpvData = apiService.dpvData;
-    final version = apiService.version;
-    final settings = apiService.settings;
-    
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(16.0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // Device Information
-          _buildInfoCard(
-            'Device Information',
-            [
-              _buildInfoRow('Device Address', apiService.baseUrl),
-              _buildInfoRow('Connection Status', dpvData.isConnected ? 'Connected' : 'Disconnected'),
-              _buildInfoRow('System Status', dpvData.status.toUpperCase()),
-              _buildInfoRow('Uptime', _formatUptime(dpvData.uptime)),
-              _buildInfoRow('Total Uptime', _formatTotalUptime(dpvData.totalUptime)),
-              _buildInfoRow('Data Points', dpvData.dataPoints.toString()),
-            ],
-          ),
-          
-          const SizedBox(height: 16),
-          
-          // Version Information
-          if (version != null)
-            _buildInfoCard(
-              'Version Information',
-              [
-                _buildInfoRow('Firmware Version', version.firmware),
-                _buildInfoRow('Hardware Version', version.hardware),
-                _buildInfoRow('API Version', version.api),
-                _buildInfoRow('Build Date', version.buildDate),
-                _buildInfoRow('Git Commit', version.gitCommit),
-              ],
-            ),
-          
-          const SizedBox(height: 16),
-          
-          // System Configuration (DeviceSettings from API)
-          if (settings != null)
-            _buildInfoCard(
-              'System Configuration',
-              [
-                _buildInfoRow('Speed Steps', settings.speedSteps.toString()),
-                _buildInfoRow('Standby Delay', '${settings.standbyDelaySeconds}s'),
-                _buildInfoRow('Battery Power Max', '${settings.batteryPowerMax}A'),
-                _buildInfoRow('Min Speed %', (settings.minSpeedPercent * 100).toStringAsFixed(1) + '%'),
-                _buildInfoRow('Max Speed eRPM', settings.maxSpeedRpm.toStringAsFixed(0)),
-                _buildInfoRow('Speed Up Time', '${settings.speedUpTimeMs}ms'),
-                _buildInfoRow('Speed Down Time', '${settings.speedDownTimeMs}ms'),
-                _buildInfoRow('Max Overload Time', '${settings.maxTimeOverloadedMs}ms'),
-                _buildInfoRow('Jam Min', settings.jamMin.toStringAsFixed(2)),
-                _buildInfoRow('Jam Threshold', settings.jamDetectionThreshold.toStringAsFixed(2)),
-                _buildInfoRow('Cells In Series', settings.cellsInSeries.toString()),
-                _buildInfoRow('LED Bar Num', settings.ledBarNum.toString()),
-                _buildInfoRow('LED Bar Brightness', settings.ledBarBrightness.toString()),
-                _buildInfoRow('LED Bar Secondary Brightness', settings.ledBarBrightnessSecond.toString()),
-                _buildInfoRow('LED Frequency', '${settings.ledFrequency}Hz'),
-                _buildInfoRow('Lamp Max Levels', settings.lampMaxLevels.toString()),
-                _buildInfoRow('WiFi SSID', settings.wifiSSID),
-                _buildInfoRow('Beeper Enabled', settings.beeperEnabled ? 'Yes' : 'No'),
-                _buildInfoRow('Standby Blink Start', '${settings.standbyBlinkStartMinutes} min'),
-                _buildInfoRow('Standby Blink Duration', '${settings.standbyBlinkDurationSeconds} s'),
-              ],
-            ),
-          
-          const SizedBox(height: 16),
-          
-          // Current Sensor Readings
-          _buildInfoCard(
-            'Current Sensor Readings',
-            [
-              _buildInfoRow('Battery Voltage', '${dpvData.batteryVoltage.toStringAsFixed(2)}V'),
-              _buildInfoRow('Battery Percentage', '${dpvData.batteryPercentage.toStringAsFixed(1)}%'),
-              _buildInfoRow('Motor Temperature', '${dpvData.motorTemperature.toStringAsFixed(1)}°C'),
-              _buildInfoRow('MOSFET Temperature', '${dpvData.mosfetTemperature.toStringAsFixed(1)}°C'),
-              _buildInfoRow('Input Current', '${dpvData.current.toStringAsFixed(2)}A'),
-              _buildInfoRow('Motor Current', '${dpvData.motorCurrent.toStringAsFixed(2)}A'),
-              _buildInfoRow('Motor eRPM', dpvData.erpm.toStringAsFixed(0)),
-              _buildInfoRow('Motor RPM', dpvData.rpm.toStringAsFixed(0)),
-              _buildInfoRow('Duty Cycle', '${(dpvData.dutyCycle * 100).toStringAsFixed(1)}%'),
-              _buildInfoRow('Ambient Temperature', '${dpvData.temperature.toStringAsFixed(1)}°C'),
-              _buildInfoRow('Humidity', '${dpvData.humidity.toStringAsFixed(1)}%'),
-            ],
-          ),
-          
-          const SizedBox(height: 16),
-          
-          // Device States
-          _buildInfoCard(
-            'Device States',
-            [
-              _buildInfoRow('Motor Running', dpvData.motor ? 'Yes' : 'No'),
-              _buildInfoRow('Lamp Status', dpvData.lamp ? 'On' : 'Off'),
-              _buildInfoRow('Lamp Level', dpvData.lampLevel.toString()),
-              _buildInfoRow('Beeper Enabled', dpvData.beeperEnabled ? 'Yes' : 'No'),
-              _buildInfoRow('Water Sensor Front', dpvData.waterSensorFront ? 'LEAK DETECTED' : 'OK'),
-              _buildInfoRow('Water Sensor Back', dpvData.waterSensorBack ? 'LEAK DETECTED' : 'OK'),
-              _buildInfoRow('Left Button', dpvData.leftButton ? 'Pressed' : 'Released'),
-              _buildInfoRow('Right Button', dpvData.rightButton ? 'Pressed' : 'Released'),
-            ],
-          ),
-          
-          const SizedBox(height: 16),
-          
-          // App Information
-          _buildInfoCard(
-            'App Information',
-            [
-              _buildInfoRow('App Name', 'DPVControl Flutter'),
-              _buildInfoRow('App Version', '2.0.0'),
-              _buildInfoRow('Flutter Version', '3.x'),
-              _buildInfoRow('API Specification', 'v1.2.5'),
-              _buildInfoRow('Build Type', 'Release'),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildInfoCard(String title, List<Widget> children) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              title,
-              style: const TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        SectionCard(
+          title: 'Verbindung',
+          child: Column(children: [
+            TextField(
+              controller: _url,
+              keyboardType: TextInputType.url,
+              decoration: const InputDecoration(
+                labelText: 'Geräteadresse',
+                helperText: 'Standard: http://4.3.2.1 (DPV-WLAN)',
+                border: OutlineInputBorder(),
               ),
+              onSubmitted: (v) => c.setBaseUrl(v),
             ),
             const SizedBox(height: 12),
-            ...children,
-          ],
+            Row(children: [
+              Expanded(
+                child: FilledButton(
+                  onPressed: () => c.setBaseUrl(_url.text),
+                  child: const Text('Verbinden'),
+                ),
+              ),
+              const SizedBox(width: 8),
+              OutlinedButton(
+                onPressed: () {
+                  _url.text = DpvClient.defaultBaseUrl;
+                  c.setBaseUrl(_url.text);
+                },
+                child: const Text('Standard'),
+              ),
+            ]),
+            if (c.lastError != null && !c.isConnected) ...[
+              const SizedBox(height: 8),
+              Text(c.lastError!,
+                  style: TextStyle(color: Theme.of(context).colorScheme.error)),
+            ],
+          ]),
         ),
-      ),
-    );
-  }
-
-  Widget _buildInfoRow(String label, String value) {
-    Color? valueColor;
-    if (label.contains('Water Sensor') && value.contains('LEAK')) {
-      valueColor = Colors.red;
-    } else if (label.contains('Status') && value == 'Connected') {
-      valueColor = Colors.green;
-    }
-    
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4.0),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            flex: 2,
-            child: Text(
-              label,
-              style: const TextStyle(fontWeight: FontWeight.w500),
-            ),
-          ),
-          Expanded(
-            flex: 3,
-            child: Text(
-              value,
-              style: TextStyle(
-                color: valueColor,
-                fontWeight: valueColor != null ? FontWeight.bold : null,
+        const SizedBox(height: 12),
+        SectionCard(
+          title: 'Gerät',
+          child: Column(children: [
+            ValueTile(label: 'Firmware', value: c.version?.version ?? '–'),
+            const SizedBox(height: 6),
+            ValueTile(label: 'Verbunden mit', value: c.baseUrl),
+            if (c.isConnected) ...[
+              const SizedBox(height: 6),
+              ValueTile(label: 'Laufzeit seit Start', value: _uptime(s.uptimeMs ~/ 1000)),
+              const SizedBox(height: 6),
+              ValueTile(label: 'WLAN-Modus', value: _dash(s.wifiMode)),
+              const SizedBox(height: 6),
+              ValueTile(label: 'Access Point', value: '${_dash(s.apStatus)} (${_dash(s.apIp)})'),
+              const SizedBox(height: 6),
+              ValueTile(
+                  label: 'Heimnetz',
+                  value: s.staSsid.isEmpty
+                      ? '–'
+                      : '${s.staSsid}: ${_dash(s.staStatus)} ${s.staIp}'),
+            ],
+          ]),
+        ),
+        const SizedBox(height: 12),
+        SectionCard(
+          title: 'Wartung',
+          child: Column(children: [
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                icon: const Icon(Icons.usb),
+                label: const Text('VESC-Bridge starten'),
+                onPressed: c.isConnected ? _vescBridge : null,
               ),
             ),
-          ),
-        ],
-      ),
+            const SizedBox(height: 8),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                icon: const Icon(Icons.restart_alt),
+                label: const Text('Gerät neu starten'),
+                onPressed: c.isConnected ? _reboot : null,
+              ),
+            ),
+          ]),
+        ),
+      ],
     );
   }
 
-  String _formatUptime(int uptimeMs) {
-    final duration = Duration(milliseconds: uptimeMs);
-    final hours = duration.inHours;
-    final minutes = duration.inMinutes.remainder(60);
-    final seconds = duration.inSeconds.remainder(60);
-    
-    if (hours > 0) {
-      return '${hours}h ${minutes}m ${seconds}s';
-    } else if (minutes > 0) {
-      return '${minutes}m ${seconds}s';
-    } else {
-      return '${seconds}s';
-    }
-  }
+  static String _dash(String s) => s.isEmpty ? '–' : s;
 
-  String _formatTotalUptime(int totalUptimeSeconds) {
-    final duration = Duration(seconds: totalUptimeSeconds);
-    final days = duration.inDays;
-    final hours = duration.inHours.remainder(24);
-    final minutes = duration.inMinutes.remainder(60);
-    
-    if (days > 0) {
-      return '${days}d ${hours}h ${minutes}m';
-    } else if (hours > 0) {
-      return '${hours}h ${minutes}m';
-    } else {
-      return '${minutes}m';
-    }
-  }
-
-  Widget _buildDisconnectedView() {
-    return const Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(Icons.info_outline, size: 80, color: Colors.grey),
-          SizedBox(height: 20),
-          Text(
-            'Not connected to DPV device',
-            style: TextStyle(fontSize: 18),
-          ),
-          SizedBox(height: 10),
-          Text(
-            'Connect to view system information',
-            style: TextStyle(color: Colors.grey),
-          ),
-        ],
-      ),
-    );
+  static String _uptime(int seconds) {
+    final h = seconds ~/ 3600;
+    final m = (seconds % 3600) ~/ 60;
+    return '$h h $m min';
   }
 }
-
-
-

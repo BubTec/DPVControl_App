@@ -1,0 +1,285 @@
+import 'dart:async';
+import 'dart:collection';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../api/dpv_client.dart';
+import '../models/dpv_settings.dart';
+import '../models/dpv_status.dart';
+
+enum ConnectionPhase { connecting, connected, disconnected }
+
+/// Central app state: connection to the device, live status and commands.
+class DeviceController extends ChangeNotifier {
+  DeviceController({DpvClient? client, bool autoStart = true})
+      : _client = client ?? DpvClient() {
+    if (autoStart) unawaited(start());
+  }
+
+  static const _prefsUrlKey = 'device_url';
+  static const _networkChannel = MethodChannel('dpvcontrol/network');
+  static const liveBufferSize = 300;
+  static const _pollInterval = Duration(seconds: 1);
+  static const _retryInterval = Duration(seconds: 3);
+  static const _maxMissedPolls = 3;
+
+  final DpvClient _client;
+  final ListQueue<DpvDataPoint> _live = ListQueue();
+
+  ConnectionPhase _phase = ConnectionPhase.disconnected;
+  DpvStatus _status = const DpvStatus();
+  DpvSettings? _settings;
+  DpvVersion? _version;
+  String? _lastError;
+  Timer? _timer;
+  bool _polling = false;
+  bool _paused = false;
+  bool _disposed = false;
+  int _missedPolls = 0;
+  int _liveSeq = 0;
+
+  DpvClient get client => _client;
+  ConnectionPhase get phase => _phase;
+  bool get isConnected => _phase == ConnectionPhase.connected;
+  bool get isConnecting => _phase == ConnectionPhase.connecting;
+  DpvStatus get status => _status;
+  DpvSettings? get settings => _settings;
+  DpvVersion? get version => _version;
+  String? get lastError => _lastError;
+  String get baseUrl => _client.baseUrl;
+
+  /// Samples collected while the app is connected, oldest first.
+  List<DpvDataPoint> get liveData => List.unmodifiable(_live);
+
+  /// Number of lamp levels including "off"; falls back to the factory default.
+  int get lampMaxLevels => _settings?.lampMaxLevels ?? 3;
+
+  Future<void> start() async {
+    final prefs = await SharedPreferences.getInstance();
+    final saved = prefs.getString(_prefsUrlKey);
+    if (saved != null && saved.isNotEmpty) _client.baseUrl = saved;
+    await connect();
+  }
+
+  Future<void> setBaseUrl(String url) async {
+    _client.baseUrl = url;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_prefsUrlKey, _client.baseUrl);
+    await connect();
+  }
+
+  /// Routes all traffic through WiFi although the DPV network has no internet.
+  Future<void> _bindWifi() async {
+    if (defaultTargetPlatform != TargetPlatform.android) return;
+    try {
+      await _networkChannel
+          .invokeMethod<bool>('bindWifi')
+          .timeout(const Duration(seconds: 4));
+    } catch (_) {
+      // Not fatal: the default route may already be the DPV WiFi.
+    }
+  }
+
+  Future<void> connect() async {
+    _timer?.cancel();
+    _phase = ConnectionPhase.connecting;
+    _lastError = null;
+    _missedPolls = 0;
+    _notify();
+
+    await _bindWifi();
+    try {
+      _status = await _client.getStatus();
+      _phase = ConnectionPhase.connected;
+      _notify();
+      _liveSeq = 0;
+      _live.clear();
+      _pushLive(_status);
+      unawaited(_loadDeviceInfo());
+    } on DpvApiException catch (e) {
+      _lastError = e.message;
+      _phase = ConnectionPhase.disconnected;
+      _notify();
+    }
+    _schedule();
+  }
+
+  Future<void> _loadDeviceInfo() async {
+    try {
+      _settings = await _client.getSettings();
+      _version = await _client.getVersion();
+      _notify();
+      final history = await _client.getData(count: 120);
+      if (_live.length <= 1 && history.isNotEmpty) {
+        _live
+          ..clear()
+          ..addAll(history);
+        _pushLive(_status);
+        _notify();
+      }
+    } on DpvApiException catch (e) {
+      _lastError = e.message;
+      _notify();
+    }
+  }
+
+  void _schedule() {
+    _timer?.cancel();
+    if (_disposed || _paused) return;
+    _timer = Timer(isConnected ? _pollInterval : _retryInterval, _tick);
+  }
+
+  Future<void> _tick() async {
+    if (_disposed || _paused) return;
+    if (_polling) {
+      _schedule();
+      return;
+    }
+    _polling = true;
+    try {
+      if (isConnected) {
+        await _pollStatus();
+      } else {
+        await connect();
+        return;
+      }
+    } finally {
+      _polling = false;
+    }
+    _schedule();
+  }
+
+  Future<void> _pollStatus() async {
+    try {
+      _status = await _client.getStatus();
+      _missedPolls = 0;
+      _lastError = null;
+      _pushLive(_status);
+      _notify();
+    } on DpvApiException catch (e) {
+      _missedPolls++;
+      if (_missedPolls >= _maxMissedPolls) {
+        _lastError = e.message;
+        _phase = ConnectionPhase.disconnected;
+        _notify();
+      }
+    }
+  }
+
+  void _pushLive(DpvStatus s) {
+    _liveSeq += 1000;
+    _live.addLast(DpvDataPoint(
+      timestampMs: s.uptimeMs != 0 ? s.uptimeMs : _liveSeq,
+      tempMotor: s.motorTemperature,
+      tempMosfet: s.mosfetTemperature,
+      batteryVoltage: s.batteryVoltage,
+      current: s.inputCurrent,
+      motorCurrent: s.motorCurrent,
+      erpm: s.erpm,
+      dutyCycle: s.dutyCycle,
+      temperature: s.temperature,
+      humidity: s.humidity,
+      batteryLevel: s.batteryLevel,
+      leakFront: s.waterFront,
+      leakBack: s.waterBack,
+      ledBrightness: s.lampLevel,
+      totalUptimeSeconds: s.totalUptimeSeconds,
+    ));
+    while (_live.length > liveBufferSize) {
+      _live.removeFirst();
+    }
+  }
+
+  /// Stops polling while the app is in the background.
+  void setPaused(bool paused) {
+    if (_paused == paused) return;
+    _paused = paused;
+    if (paused) {
+      _timer?.cancel();
+    } else {
+      _timer = Timer(const Duration(milliseconds: 100), _tick);
+    }
+  }
+
+  /// Runs a device command and refreshes the status afterwards.
+  /// Returns an error text, or null on success.
+  Future<String?> run(Future<void> Function() command) async {
+    try {
+      await command();
+      try {
+        _status = await _client.getStatus();
+        _notify();
+      } on DpvApiException {
+        // The next poll will report a lost connection.
+      }
+      return null;
+    } on DpvApiException catch (e) {
+      return e.message;
+    }
+  }
+
+  Future<String?> setMotorSpeed(int percent) =>
+      run(() => _client.setMotorSpeed(percent));
+
+  Future<String?> stopMotor() => run(_client.stopMotor);
+
+  Future<String?> setLampLevel(int level) =>
+      run(() => _client.setLampLevel(level));
+
+  Future<String?> setBeeper(bool enabled) async {
+    final err = await run(() => _client.setBeeper(enabled));
+    if (err == null) _settings?['beeperEnabled'] = enabled;
+    return err;
+  }
+
+  Future<String?> resetLeakAlarm({bool front = true, bool back = true}) =>
+      run(() => _client.resetLeakAlarm(front: front, back: back));
+
+  Future<String?> saveSettings(DpvSettings settings) async {
+    final err = await run(() => _client.saveSettings(settings));
+    if (err == null) {
+      _settings = settings;
+      _notify();
+    }
+    return err;
+  }
+
+  Future<String?> restoreDefaultSettings() async {
+    final err = await run(_client.restoreDefaultSettings);
+    if (err == null) {
+      try {
+        _settings = await _client.getSettings();
+        _notify();
+      } on DpvApiException catch (e) {
+        return e.message;
+      }
+    }
+    return err;
+  }
+
+  /// The device restarts; wait for it to come back.
+  Future<String?> reboot() async {
+    try {
+      await _client.reboot();
+    } on DpvApiException catch (e) {
+      return e.message;
+    }
+    _phase = ConnectionPhase.disconnected;
+    _notify();
+    return null;
+  }
+
+  void _notify() {
+    if (!_disposed) notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _timer?.cancel();
+    _client.close();
+    super.dispose();
+  }
+}

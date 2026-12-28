@@ -1,262 +1,160 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
-import 'package:fl_chart/fl_chart.dart';
-import 'package:dpvcontrol_flutter/models/dpv_model.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:provider/provider.dart';
+import 'package:share_plus/share_plus.dart';
+
+import '../api/dpv_client.dart';
+import '../models/dpv_status.dart';
+import '../state/device_controller.dart';
+import '../widgets/common.dart';
+import '../widgets/data_charts.dart';
 
 class SessionDetailScreen extends StatefulWidget {
-  final DiveSession session;
-  
-  const SessionDetailScreen({
-    Key? key,
-    required this.session,
-  }) : super(key: key);
+  const SessionDetailScreen({super.key, required this.session});
+
+  final DpvSession session;
 
   @override
   State<SessionDetailScreen> createState() => _SessionDetailScreenState();
 }
 
-class _SessionDetailScreenState extends State<SessionDetailScreen> with TickerProviderStateMixin {
-  late TabController _tabController;
-  
+class _SessionDetailScreenState extends State<SessionDetailScreen> {
+  DpvSessionData? _data;
+  String? _error;
+  bool _loading = true;
+  bool _exporting = false;
+
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 3, vsync: this);
+    _load();
   }
-  
-  @override
-  void dispose() {
-    _tabController.dispose();
-    super.dispose();
+
+  Future<void> _load() async {
+    final client = context.read<DeviceController>().client;
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final data = await client.getSessionData(widget.session.filename);
+      if (!mounted) return;
+      setState(() {
+        _data = data;
+        _error = data.error;
+      });
+    } on DpvApiException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
   }
-  
+
+  Future<void> _exportCsv() async {
+    final client = context.read<DeviceController>().client;
+    setState(() => _exporting = true);
+    try {
+      final csv = await client.getSessionCsv(widget.session.filename);
+      final dir = await getTemporaryDirectory();
+      final name = widget.session.filename.replaceAll('.bin', '.csv');
+      final file = File('${dir.path}/$name');
+      await file.writeAsString(csv);
+      await SharePlus.instance.share(ShareParams(
+        files: [XFile(file.path, mimeType: 'text/csv')],
+        subject: name,
+      ));
+    } on DpvApiException catch (e) {
+      if (mounted) reportResult(context, e.message);
+    } catch (e) {
+      if (mounted) reportResult(context, 'Export fehlgeschlagen: $e');
+    } finally {
+      if (mounted) setState(() => _exporting = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final dateFormat = DateFormat('MMMM dd, yyyy');
-    final timeFormat = DateFormat('HH:mm:ss');
-    final durationMinutes = widget.session.endTime != null
-        ? widget.session.endTime!.difference(widget.session.startTime).inMinutes
-        : 0;
-    
+    final data = _data;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Session Details'),
-        bottom: TabBar(
-          controller: _tabController,
-          tabs: const [
-            Tab(text: 'Overview'),
-            Tab(text: 'Depth'),
-            Tab(text: 'Speed'),
-          ],
-        ),
-      ),
-      body: TabBarView(
-        controller: _tabController,
-        children: [
-          _buildOverviewTab(dateFormat, timeFormat, durationMinutes),
-          _buildChartTab('Depth (m)', Colors.blue, (dataPoint) => dataPoint.depth),
-          _buildChartTab('Speed (m/s)', Colors.green, (dataPoint) => dataPoint.speed),
-        ],
-      ),
-    );
-  }
-  
-  Widget _buildOverviewTab(
-    DateFormat dateFormat,
-    DateFormat timeFormat,
-    int durationMinutes,
-  ) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(16.0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Session Information',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  _buildInfoRow(
-                    'Date',
-                    dateFormat.format(widget.session.startTime),
-                  ),
-                  _buildInfoRow(
-                    'Start Time',
-                    timeFormat.format(widget.session.startTime),
-                  ),
-                  _buildInfoRow(
-                    'End Time',
-                    widget.session.endTime != null
-                        ? timeFormat.format(widget.session.endTime!)
-                        : 'N/A',
-                  ),
-                  _buildInfoRow(
-                    'Duration',
-                    '$durationMinutes minutes',
-                  ),
-                ],
-              ),
-            ),
+        title: Text(widget.session.displayName),
+        actions: [
+          IconButton(
+            tooltip: 'CSV teilen',
+            icon: _exporting
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2))
+                : const Icon(Icons.ios_share),
+            onPressed: _exporting ? null : _exportCsv,
           ),
-          const SizedBox(height: 16),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Performance Statistics',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  _buildInfoRow(
-                    'Maximum Depth',
-                    '${widget.session.maxDepth.toStringAsFixed(1)} m',
-                  ),
-                  _buildInfoRow(
-                    'Average Speed',
-                    '${widget.session.avgSpeed.toStringAsFixed(1)} m/s',
-                  ),
-                  _buildInfoRow(
-                    'Maximum Speed',
-                    '${widget.session.maxSpeed.toStringAsFixed(1)} m/s',
-                  ),
-                  _buildInfoRow(
-                    'Initial Battery',
-                    '${widget.session.initialBattery.toStringAsFixed(1)}%',
-                  ),
-                  _buildInfoRow(
-                    'Final Battery',
-                    '${widget.session.finalBattery.toStringAsFixed(1)}%',
-                  ),
-                  _buildInfoRow(
-                    'Battery Used',
-                    '${(widget.session.initialBattery - widget.session.finalBattery).toStringAsFixed(1)}%',
-                  ),
-                ],
-              ),
-            ),
+          IconButton(
+            tooltip: 'Neu laden',
+            icon: const Icon(Icons.refresh),
+            onPressed: _loading ? null : _load,
           ),
         ],
       ),
-    );
-  }
-  
-  Widget _buildInfoRow(String label, String value) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4.0),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(
-            label,
-            style: TextStyle(
-              color: Colors.grey.shade700,
-            ),
-          ),
-          Text(
-            value,
-            style: const TextStyle(
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-  
-  Widget _buildChartTab(
-    String title,
-    Color color,
-    double Function(SessionDataPoint) valueSelector,
-  ) {
-    if (widget.session.dataPoints.isEmpty) {
-      return const Center(
-        child: Text('No data available for this session'),
-      );
-    }
-    
-    // Extract data for the chart
-    final List<FlSpot> spots = [];
-    final startTime = widget.session.startTime.millisecondsSinceEpoch;
-    
-    for (int i = 0; i < widget.session.dataPoints.length; i++) {
-      final point = widget.session.dataPoints[i];
-      final timeOffset = (point.timestamp.millisecondsSinceEpoch - startTime) / 60000;
-      spots.add(FlSpot(timeOffset, valueSelector(point)));
-    }
-    
-    return Padding(
-      padding: const EdgeInsets.all(16.0),
-      child: Column(
-        children: [
-          Text(
-            title,
-            style: const TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Expanded(
-            child: LineChart(
-              LineChartData(
-                gridData: const FlGridData(show: true),
-                titlesData: FlTitlesData(
-                  leftTitles: const AxisTitles(
-                    sideTitles: SideTitles(
-                      showTitles: true,
-                      reservedSize: 40,
-                    ),
+      body: _loading
+          ? const Center(child: CircularProgressIndicator())
+          : _error != null
+              ? Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Text(_error!, textAlign: TextAlign.center),
                   ),
-                  bottomTitles: AxisTitles(
-                    sideTitles: SideTitles(
-                      showTitles: true,
-                      reservedSize: 30,
-                      getTitlesWidget: (value, meta) {
-                        return Text('${value.toInt()} min');
-                      },
-                    ),
-                  ),
-                  rightTitles: const AxisTitles(
-                    sideTitles: SideTitles(showTitles: false),
-                  ),
-                  topTitles: const AxisTitles(
-                    sideTitles: SideTitles(showTitles: false),
-                  ),
+                )
+              : ListView(
+                  padding: const EdgeInsets.all(16),
+                  children: [
+                    if (data != null)
+                      SectionCard(
+                        title: 'Zusammenfassung',
+                        child: Column(children: [
+                          ValueTile(
+                              label: 'Dauer',
+                              value: _duration(data.durationSeconds)),
+                          const SizedBox(height: 6),
+                          ValueTile(
+                              label: 'Messpunkte (gesamt / im Diagramm)',
+                              value:
+                                  '${data.totalDatapoints} / ${data.points.length}'),
+                          if (data.points.isNotEmpty) ...[
+                            const SizedBox(height: 6),
+                            ValueTile(
+                                label: 'Akku Start → Ende',
+                                value:
+                                    '${data.points.first.batteryLevel}% → ${data.points.last.batteryLevel}%'),
+                            const SizedBox(height: 6),
+                            ValueTile(
+                                label: 'Max. Eingangsstrom',
+                                value:
+                                    '${_max(data.points.map((p) => p.current)).toStringAsFixed(1)} A'),
+                            const SizedBox(height: 6),
+                            ValueTile(
+                                label: 'Max. Motortemperatur',
+                                value:
+                                    '${_max(data.points.map((p) => p.tempMotor)).toStringAsFixed(1)} °C'),
+                          ],
+                        ]),
+                      ),
+                    const SizedBox(height: 12),
+                    DataCharts(points: data?.points ?? const []),
+                  ],
                 ),
-                borderData: FlBorderData(show: true),
-                lineBarsData: [
-                  LineChartBarData(
-                    spots: spots,
-                    isCurved: true,
-                    color: color,
-                    barWidth: 3,
-                    belowBarData: BarAreaData(
-                      show: true,
-                      color: color.withOpacity(0.2),
-                    ),
-                    dotData: const FlDotData(show: false),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
     );
   }
-} 
+
+  static double _max(Iterable<double> v) =>
+      v.fold<double>(double.negativeInfinity, (a, b) => b > a ? b : a);
+
+  static String _duration(int seconds) {
+    final h = seconds ~/ 3600;
+    final m = (seconds % 3600) ~/ 60;
+    final s = seconds % 60;
+    return h > 0 ? '$h h $m min' : '$m min $s s';
+  }
+}

@@ -111,3 +111,13 @@ jdk-*/
 
 output.json 
 /temp_apk
+
+# Flutter
+.dart_tool/
+.flutter-plugins-dependencies
+.flutter-plugins
+.packages
+/build/
+/android/local.properties
+/android/.gradle/
+/android/app/src/main/java/io/flutter/plugins/GeneratedPluginRegistrant.java

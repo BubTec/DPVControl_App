@@ -1,43 +1,48 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:dpvcontrol_flutter/utils/theme_provider.dart';
-import 'package:dpvcontrol_flutter/services/dpv_api_service.dart';
-import 'package:dpvcontrol_flutter/providers/sessions_provider.dart';
-import 'package:dpvcontrol_flutter/screens/home_screen.dart';
-import 'package:dpvcontrol_flutter/screens/sessions_screen.dart';
-import 'package:dpvcontrol_flutter/screens/settings_screen.dart';
-import 'package:dpvcontrol_flutter/screens/data_screen.dart';
-import 'package:dpvcontrol_flutter/screens/remote_screen.dart';
-import 'package:dpvcontrol_flutter/screens/info_screen.dart';
+
+import 'screens/data_screen.dart';
+import 'screens/info_screen.dart';
+import 'screens/remote_screen.dart';
+import 'screens/sessions_screen.dart';
+import 'screens/settings_screen.dart';
+import 'screens/status_screen.dart';
+import 'state/device_controller.dart';
+import 'widgets/common.dart';
 
 void main() {
-  runApp(const MyApp());
+  WidgetsFlutterBinding.ensureInitialized();
+  runApp(const DpvControlApp());
 }
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+class DpvControlApp extends StatelessWidget {
+  const DpvControlApp({super.key, this.controller});
+
+  /// Injectable for tests.
+  final DeviceController? controller;
 
   @override
   Widget build(BuildContext context) {
-    return MultiProvider(
-      providers: [
-        ChangeNotifierProvider(create: (_) => ThemeProvider()),
-        ChangeNotifierProvider(create: (_) => DPVApiService()),
-        ChangeNotifierProvider(create: (_) => SessionsProvider()),
-      ],
-      child: Consumer<ThemeProvider>(
-        builder: (context, themeProvider, _) {
-          return MaterialApp(
-            title: 'DPVControl',
-            theme: themeProvider.getLightTheme(),
-            darkTheme: themeProvider.getDarkTheme(),
-            themeMode: themeProvider.themeMode,
-            home: const MainScreen(),
-            debugShowCheckedModeBanner: false,
-          );
-        },
+    final seed = Colors.teal;
+    final app = MaterialApp(
+      title: 'DPVControl',
+      debugShowCheckedModeBanner: false,
+      themeMode: ThemeMode.system,
+      theme: ThemeData(
+        colorScheme: ColorScheme.fromSeed(seedColor: seed),
+        useMaterial3: true,
       ),
+      darkTheme: ThemeData(
+        colorScheme:
+            ColorScheme.fromSeed(seedColor: seed, brightness: Brightness.dark),
+        useMaterial3: true,
+      ),
+      home: const MainScreen(),
     );
+    if (controller != null) {
+      return ChangeNotifierProvider.value(value: controller!, child: app);
+    }
+    return ChangeNotifierProvider(create: (_) => DeviceController(), child: app);
   }
 }
 
@@ -48,65 +53,99 @@ class MainScreen extends StatefulWidget {
   State<MainScreen> createState() => _MainScreenState();
 }
 
-class _MainScreenState extends State<MainScreen> {
-  int _selectedIndex = 0;
-  
-  static const List<Widget> _screens = [
-    HomeScreen(),
-    DataScreen(),
-    SessionsScreen(),
-    RemoteScreen(),
-    SettingsScreen(),
-    InfoScreen(),
+class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
+  int _index = 0;
+
+  static const _titles = [
+    'Status',
+    'Fernbedienung',
+    'Daten',
+    'Sessions',
+    'Einstellungen',
+    'Info',
   ];
-  
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    context
+        .read<DeviceController>()
+        .setPaused(state != AppLifecycleState.resumed);
+  }
+
   @override
   Widget build(BuildContext context) {
+    final screens = <Widget>[
+      const StatusScreen(),
+      const RemoteScreen(),
+      const DataScreen(),
+      const SessionsScreen(),
+      const SettingsScreen(),
+      const InfoScreen(),
+    ];
     return Scaffold(
-      body: IndexedStack(
-        index: _selectedIndex,
-        children: _screens,
+      appBar: AppBar(
+        title: Text(_titles[_index]),
+        actions: [
+          Consumer<DeviceController>(
+            builder: (_, c, _) => Padding(
+              padding: const EdgeInsets.only(right: 12),
+              child: Icon(
+                c.isConnected ? Icons.wifi : Icons.wifi_off,
+                color: c.isConnected ? Colors.green : Colors.redAccent,
+              ),
+            ),
+          ),
+        ],
+      ),
+      body: Column(
+        children: [
+          const ConnectionBanner(),
+          Expanded(child: IndexedStack(index: _index, children: screens)),
+        ],
       ),
       bottomNavigationBar: NavigationBar(
-        selectedIndex: _selectedIndex,
-        onDestinationSelected: (int index) {
-          setState(() {
-            _selectedIndex = index;
-          });
-        },
+        selectedIndex: _index,
+        labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+        onDestinationSelected: (i) => setState(() => _index = i),
         destinations: const [
           NavigationDestination(
-            icon: Icon(Icons.dashboard_outlined),
-            selectedIcon: Icon(Icons.dashboard),
-            label: 'Status',
-          ),
+              icon: Icon(Icons.dashboard_outlined),
+              selectedIcon: Icon(Icons.dashboard),
+              label: 'Status'),
           NavigationDestination(
-            icon: Icon(Icons.analytics_outlined),
-            selectedIcon: Icon(Icons.analytics),
-            label: 'Data',
-          ),
+              icon: Icon(Icons.gamepad_outlined),
+              selectedIcon: Icon(Icons.gamepad),
+              label: 'Remote'),
           NavigationDestination(
-            icon: Icon(Icons.waves_outlined),
-            selectedIcon: Icon(Icons.waves),
-            label: 'Sessions',
-          ),
+              icon: Icon(Icons.show_chart),
+              selectedIcon: Icon(Icons.stacked_line_chart),
+              label: 'Daten'),
           NavigationDestination(
-            icon: Icon(Icons.control_camera_outlined),
-            selectedIcon: Icon(Icons.control_camera),
-            label: 'Remote',
-          ),
+              icon: Icon(Icons.history),
+              selectedIcon: Icon(Icons.history_toggle_off),
+              label: 'Sessions'),
           NavigationDestination(
-            icon: Icon(Icons.settings_outlined),
-            selectedIcon: Icon(Icons.settings),
-            label: 'Settings',
-          ),
+              icon: Icon(Icons.tune),
+              selectedIcon: Icon(Icons.tune),
+              label: 'Setup'),
           NavigationDestination(
-            icon: Icon(Icons.info_outlined),
-            selectedIcon: Icon(Icons.info),
-            label: 'Info',
-          ),
+              icon: Icon(Icons.info_outline),
+              selectedIcon: Icon(Icons.info),
+              label: 'Info'),
         ],
       ),
     );
   }
-} 
+}

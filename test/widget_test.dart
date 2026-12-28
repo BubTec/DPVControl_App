@@ -1,30 +1,52 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
-import 'package:flutter/material.dart';
+import 'package:dpvcontrol_app/api/dpv_client.dart';
+import 'package:dpvcontrol_app/main.dart';
+import 'package:dpvcontrol_app/state/device_controller.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-import 'package:dpvcontrol_flutter/main.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
-
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
-
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
+  testWidgets('app shows status and navigates to all tabs', (tester) async {
+    final client = DpvClient(
+      baseUrl: 'http://dpv.test',
+      httpClient: MockClient((req) async {
+        switch (req.url.path) {
+          case '/api/status':
+            return http.Response(
+                '{"status":"ok","uptime":1000,"batteryLevel":73,"batteryVoltage":50.2,'
+                '"motor":false,"lampLevel":0,"beeperEnabled":true}',
+                200);
+          case '/api/settings':
+            return http.Response('{"speedSteps":10,"lampMaxLevels":3,'
+                '"lampBrightness":[0,50,200,0,0,0,0,0,0,0]}', 200);
+          case '/api/version':
+            return http.Response('{"version":"2.0.0"}', 200);
+          case '/api/data':
+            return http.Response('[]', 200);
+          case '/api/sessions':
+            return http.Response('[]', 200);
+        }
+        return http.Response('{"success":false}', 404);
+      }),
+    );
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        const MethodChannel('dpvcontrol/network'), (_) async => true);
+    final controller = DeviceController(client: client, autoStart: false);
+    await tester.pumpWidget(DpvControlApp(controller: controller));
+    await controller.connect();
+    await tester.pump();
+    controller.setPaused(true);
     await tester.pump();
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    expect(controller.isConnected, isTrue);
+    expect(find.text('73%'), findsOneWidget);
+
+    for (final label in ['Remote', 'Daten', 'Sessions', 'Setup', 'Info']) {
+      await tester.tap(find.text(label).last);
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+    expect(find.text('2.0.0'), findsOneWidget);
+    controller.dispose();
   });
 }

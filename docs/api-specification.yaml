@@ -1,0 +1,1281 @@
+openapi: 3.0.0
+info:
+  title: DPVControl API
+  description: |
+    API for controlling and monitoring the Diver Propulsion Vehicle (DPV).
+    Every unknown /api/ path (or a path with an unsupported method) answers
+    404 with components/responses/UnknownApiEndpoint. Other unknown paths redirect to the
+    captive portal at http://4.3.2.1/.
+  version: 1.8.0
+  contact:
+    name: DPV Control Project
+    url: https://bubtec.de/2024/10/29/diy-scooter-dpv-mit-aquazepp-und-dpvcontrol/
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+
+servers:
+  - url: http://4.3.2.1
+    description: DPV Control Device (Captive Portal)
+  - url: http://192.168.4.1
+    description: DPV Control Device (AP Mode)
+
+tags:
+  - name: Status
+    description: System status and real-time data
+  - name: Data
+    description: Sensor data and logging
+  - name: Settings
+    description: Device configuration
+  - name: Control
+    description: Motor and lamp control
+  - name: Update
+    description: Firmware update endpoints
+
+paths:
+  /api/status:
+    get:
+      tags:
+        - System
+      summary: Get system status
+      description: Returns current system status information including operational status, uptime, and sensor data
+      responses:
+        '200':
+          description: System status information
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    description: Overall system status
+                    example: "ok"
+                  uptime:
+                    type: integer
+                    description: Current system uptime in milliseconds
+                    example: 3654000
+                  totalUptime:
+                    type: integer
+                    description: Total device operating time in seconds
+                    example: 12345
+                  dataPoints:
+                    type: integer
+                    description: Number of data points in current recording buffer
+                    example: 120
+                  motor:
+                    type: boolean
+                    description: Whether the motor is currently running
+                    example: false
+                  lamp:
+                    type: boolean
+                    description: Whether the lamp is currently on
+                    example: true
+                  beeper:
+                    type: boolean
+                    description: Whether the beeper is currently enabled
+                    example: true
+                  waterSensorFront:
+                    type: boolean
+                    description: Front water sensor state (true if leak detected)
+                    example: false
+                  waterSensorBack:
+                    type: boolean
+                    description: Back water sensor state (true if leak detected)
+                    example: false
+                  leftButton:
+                    type: boolean
+                    description: Left button state (true if pressed)
+                    example: false
+                  rightButton:
+                    type: boolean
+                    description: Right button state (true if pressed)
+                    example: false
+                  lampLevel:
+                    type: integer
+                    description: Current lamp brightness level
+                    example: 2
+                  beeperEnabled:
+                    type: boolean
+                    description: Whether the beeper is enabled
+                    example: true
+                  erpm:
+                    type: number
+                    description: Current motor speed in electrical RPM
+                    example: 12500
+                  batteryVoltage:
+                    type: number
+                    description: Current battery voltage in Volts
+                    example: 48.2
+                  motorTemperature:
+                    type: number
+                    description: Motor temperature in Celsius
+                    example: 42.5
+                  mosfetTemperature:
+                    type: number
+                    description: MOSFET temperature in Celsius
+                    example: 38.2
+                  current:
+                    type: number
+                    description: Average input current in Amperes
+                    example: 15.3
+                  motorCurrent:
+                    type: number
+                    description: Average motor current in Amperes
+                    example: 20.1
+                  dutyCycle:
+                    type: number
+                    description: Current duty cycle (0.0 to 1.0)
+                    example: 0.75
+                  temperature:
+                    type: number
+                    nullable: true
+                    description: Ambient temperature in Celsius from DHT sensor, null if the reading failed
+                    example: 22.5
+                  humidity:
+                    type: number
+                    nullable: true
+                    minimum: 0
+                    maximum: 100
+                    description: Ambient relative humidity in percent from DHT sensor, null if the reading failed
+                    example: 65.2
+                  humidityWarning:
+                    type: boolean
+                    description: |
+                      Tail humidity warning (see settings humidityWarnPercent/humidityWarnDelaySeconds).
+                      While true the tail half of the LED bar blinks blue. Not stored across reboots.
+                    example: false
+                  beeperActive:
+                    type: boolean
+                    description: Whether the beeper is currently active (sounding)
+                    example: false
+                  batteryLevel:
+                    type: integer
+                    description: Estimated battery charge level in percent (0-100)
+                    example: 85
+                  leakAlarmPersistent:
+                    type: boolean
+                    description: Global persistent leak alarm flag (true if any leak alarm is stored)
+                    example: false
+                  leakAlarmFrontPersistent:
+                    type: boolean
+                    description: Persistent leak alarm state for the front sensor
+                    example: false
+                  leakAlarmBackPersistent:
+                    type: boolean
+                    description: Persistent leak alarm state for the back sensor
+                    example: false
+                  loggingActive:
+                    type: boolean
+                    description: |
+                      False while session data cannot be written to flash (file system full or
+                      not mounted). The oldest sessions are deleted automatically to keep logging.
+                    example: true
+                  storageTotalBytes:
+                    type: integer
+                    minimum: 0
+                    description: Size of the LittleFS data partition in bytes
+                    example: 917504
+                  storageUsedBytes:
+                    type: integer
+                    minimum: 0
+                    description: Used LittleFS bytes (whole 4 KB blocks), never above storageTotalBytes
+                    example: 245760
+              example:
+                status: "ok"
+                uptime: 3654000
+                totalUptime: 12345
+                dataPoints: 120
+                motor: false
+                lamp: true
+                beeper: true
+                waterSensorFront: false
+                waterSensorBack: false
+                leftButton: false
+                rightButton: false
+                lampLevel: 2
+                beeperEnabled: true
+                erpm: 12500
+                batteryVoltage: 48.2
+                motorTemperature: 42.5
+                mosfetTemperature: 38.2
+                current: 15.3
+                motorCurrent: 20.1
+                dutyCycle: 0.75
+                temperature: 22.5
+                humidity: 65.2
+                beeperActive: false
+                batteryLevel: 85
+                leakAlarmPersistent: false
+                leakAlarmFrontPersistent: false
+                leakAlarmBackPersistent: false
+                humidityWarning: false
+                loggingActive: true
+                storageTotalBytes: 917504
+                storageUsedBytes: 245760
+
+  /api/data:
+    get:
+      tags:
+        - Data
+      summary: Get sensor data points
+      description: |
+        Retrieve recent sensor data points with optional filtering by count and time range.
+        Data includes battery voltage, temperatures, currents, eRPM, and other sensor readings.
+      parameters:
+        - name: count
+          in: query
+          description: Number of data points to retrieve (1-500)
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 500
+            default: 60
+        - name: range
+          in: query
+          description: Time range for data retrieval
+          required: false
+          schema:
+            type: string
+            enum: [recent, hourly, historical]
+            default: recent
+      responses:
+        '200':
+          description: Array of sensor data points
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DataPoint'
+              example:
+                - timestamp: 129784
+                  tempMotor: 21.0
+                  tempMosfet: 22.8
+                  batteryVoltage: 52.5
+                  current: 0.0
+                  avgMotorCurrent: 0.0
+                  eRPM: 0
+                  dutyCycle: 0.0
+                  temperature: 22.5
+                  humidity: 65.2
+                  batteryLevel: 85
+                  leakSensorState: 0
+                  ledBrightness: 75
+                  leftButton: 0
+                  rightButton: 0
+                  beeperEnabled: 1
+                  totalUptime: 5649
+
+  /api/settings:
+    get:
+      tags:
+        - Settings
+      summary: Get current device settings
+      description: Retrieve all configurable device parameters including motor settings, LED configuration, and system preferences
+      responses:
+        '200':
+          description: Current device settings
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeviceSettings'
+    
+    post:
+      tags:
+        - Settings
+      summary: Update device settings
+      description: |
+        Update device configuration. All settings are validated before being saved.
+        Invalid settings will be rejected with an error response.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeviceSettings'
+      responses:
+        '200':
+          description: Settings update result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+              example:
+                success: true
+
+  /api/settings/restore:
+    post:
+      tags:
+        - Settings
+      summary: Restore default settings
+      description: Reset all device settings to their default values
+      responses:
+        '200':
+          description: Restore operation result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+              example:
+                success: true
+
+  /api/reboot:
+    post:
+      tags:
+        - Control
+      summary: Reboot the system
+      description: |
+        Initiate a system reboot. This will restart the ESP32 controller.
+        All active sessions will be terminated and the device will be unavailable for about 30 seconds.
+      responses:
+        '200':
+          description: Reboot initiation result
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      message:
+                        type: string
+                        description: Confirmation message
+              example:
+                success: true
+                message: "Reboot initiated"
+
+  /api/vesc-bridge:
+    post:
+      tags:
+        - Control
+      summary: Restart into the VESC bridge mode
+      description: |
+        Restarts the device into the VESC bridge mode: only WiFi (same AP/STA settings as normal)
+        and a transparent bridge to the VESC UART run. The VESC Tool connects via TCP to the
+        device IP, port 65102, or via the USB serial port of the ESP (115200 baud, no log output
+        in this mode). Only one of them talks to the VESC at a time: the first sender owns it
+        until it is silent for 3 s or the TCP client disconnects. Motor control, buttons, leak
+        detection, datalogger and web UI are not running in this mode. All VESC commands are
+        passed through unfiltered.
+        Switching the device off and on returns to the normal firmware; a crash or another
+        restart does as well. Only allowed while the motor is off or in standby.
+      responses:
+        '200':
+          description: Bridge mode accepted, the device restarts about 0.5 s after the reply
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    required:
+                      - message
+                      - port
+                    properties:
+                      message:
+                        type: string
+                        description: Confirmation message
+                      port:
+                        type: integer
+                        enum: [65102]
+                        description: TCP port of the bridge for the VESC Tool
+              example:
+                success: true
+                message: "VESC bridge starting"
+                port: 65102
+        '409':
+          description: Motor is running, the bridge mode is not started
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+              example:
+                success: false
+                error: "Motor must be off"
+
+  /api/beeper:
+    post:
+      tags:
+        - Settings
+      summary: Update beeper setting (legacy)
+      description: |
+        Legacy endpoint for updating beeper setting only.
+        Prefer using /api/settings for comprehensive configuration.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                enabled:
+                  type: boolean
+              required:
+                - enabled
+      responses:
+        '200':
+          description: Beeper setting update result
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      enabled:
+                        type: boolean
+
+  /api/sessions:
+    get:
+      tags:
+        - Data
+      summary: List all available sessions
+      description: |
+        Retrieve a list of all recorded session files with metadata.
+        Sessions are sorted with newest first and grouped by session number.
+      responses:
+        '200':
+          description: Array of available sessions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SessionInfo'
+              example:
+                - filename: "session_0003.bin"
+                  displayName: "Session 0003 (Current)"
+                  sessionNumber: "0003"
+                  splitInfo: ""
+                  isCurrent: true
+                - filename: "session_0002-02.bin"
+                  displayName: "Session 0002 (Part 02)"
+                  sessionNumber: "0002"
+                  splitInfo: "02"
+                  isCurrent: false
+
+  /api/sessions/{filename}/data:
+    get:
+      tags:
+        - Data
+      summary: Get chart data of a session
+      description: |
+        Returns the data points of one session file as JSON, thinned out to at most 500 points
+        (about one point per 3 seconds) for charts. Corrupted rows are skipped.
+        Ambient temperature and humidity are null while the DHT sensor had no valid reading.
+      parameters:
+        - $ref: '#/components/parameters/SessionFilename'
+      responses:
+        '200':
+          description: |
+            Session data. For a missing file the status is also 200 and meta.error is set.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    type: object
+                    properties:
+                      realStartTimestamp:
+                        type: integer
+                        description: millis() of the first row
+                      realEndTimestamp:
+                        type: integer
+                        description: millis() of the last row
+                      realDurationSeconds:
+                        type: integer
+                      totalDatapoints:
+                        type: integer
+                        minimum: 0
+                      chartDatapoints:
+                        type: integer
+                        minimum: 0
+                      skipInterval:
+                        type: integer
+                        minimum: 1
+                      error:
+                        type: string
+                        enum: ["File not found", "Cannot open file"]
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/DataPoint'
+              examples:
+                found:
+                  value:
+                    meta:
+                      realStartTimestamp: 12000
+                      realEndTimestamp: 1800000
+                      realDurationSeconds: 1788
+                      totalDatapoints: 229
+                      chartDatapoints: 500
+                      skipInterval: 1
+                    data: []
+                missing:
+                  value:
+                    data: []
+                    meta:
+                      error: "File not found"
+
+  /api/sessions/{filename}/csv:
+    get:
+      tags:
+        - Data
+      summary: Download a session as CSV (streaming)
+      description: |
+        Streams all rows of one session file as CSV with CRLF line endings (max. 10,000 rows).
+        "Total Uptime (s)" is the time reference. Corrupted rows are skipped; the number of
+        skipped rows is reported in a trailing comment line. Ambient temperature and humidity
+        are empty fields while the DHT sensor had no valid reading.
+        The current session can be downloaded as soon as its first row has been written.
+      parameters:
+        - $ref: '#/components/parameters/SessionFilename'
+      responses:
+        '200':
+          description: CSV data
+          headers:
+            Content-Disposition:
+              schema:
+                type: string
+                example: "attachment; filename=\"session_0003.csv\""
+          content:
+            text/csv:
+              schema:
+                type: string
+              example: |
+                Total Uptime (s),Motor Temperature (degC),MOSFET Temperature (degC),Battery Voltage (V),Input Current (A),Motor Current (A),eRPM,Duty Cycle (%),Ambient Temperature (degC),Humidity (%),Battery Level (%),Leak Sensor Front,Leak Sensor Back,Leak Alarm Persistent,LED Brightness (%),Left Button,Right Button,Beeper Enabled,Beeper Active
+                71187.0,21.7,16.3,49.38334,0.00,0.00,0.00,0.0,,,61,0,0,0,0,0,0,1,0
+                71207.0,21.2,18.0,49.38002,1.52,6.22,4087.00,32.0,15.6,49.0,61,0,0,0,0,0,1,1,0
+        '404':
+          description: Session file not found (not yet written or deleted)
+          content:
+            text/plain:
+              schema:
+                type: string
+                example: "Error: Could not open session file session_0003.bin"
+
+  /api/motor:
+    post:
+      tags:
+        - Control
+      summary: Control motor operation
+      description: |
+        Control motor operation. `enabled` is required.
+        - `enabled: true` with `speed` > 0 sets the speed in percent (values above 100 are clamped to 100).
+        - `enabled: false`, or `enabled: true` without a positive `speed`, stops the motor.
+        - `action` is optional: `stop` and `emergency_stop` stop the motor, `speed_up` and `speed_down`
+          change the speed by one step (`speed` is ignored; at the limits the step does not change, and
+          `speed_up` respects the overload throttle). On a stopped motor a step action starts it at the
+          current step. With `enabled: false` every action stops the motor.
+        Invalid requests (not a JSON object, missing or non-boolean `enabled`, unknown `action`) return
+        400 and do not change the motor state.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                enabled:
+                  type: boolean
+                  description: Whether the motor should be enabled
+                  default: false
+                speed:
+                  type: integer
+                  minimum: 0
+                  maximum: 100
+                  description: Motor speed percentage (0% = minimum, 100% = maximum power)
+                action:
+                  type: string
+                  enum: [speed_up, speed_down, stop, emergency_stop]
+                  description: Optional motor control action, see operation description
+              required:
+                - enabled
+              example:
+                enabled: true
+                speed: 50
+      responses:
+        '200':
+          description: Motor control result
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      enabled:
+                        type: boolean
+                        description: Whether the motor is enabled
+                      speed:
+                        type: integer
+                        description: Current motor speed percentage (0 when stopped)
+                      motorStep:
+                        type: integer
+                        description: Current motor speed step (kept when the motor is stopped)
+              example:
+                success: true
+                enabled: true
+                speed: 50
+                motorStep: 5
+        '400':
+          description: Invalid motor command (motor state is not changed)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+              example:
+                success: false
+                error: Invalid motor command
+
+  /api/lamp:
+    post:
+      tags:
+        - Control
+      summary: Control front lamp
+      description: |
+        Adjust the brightness of the front LED lamp using percentage values.
+        0% turns the lamp off, 1-100% are mapped dynamically to the configured brightness levels.
+        The number of levels and their brightness values are configurable via the settings system.
+        Percentage ranges are automatically calculated: For N levels, 1-(100/N)% = level 1, (100/N+1)-100% = level N.
+        Example: 3 levels (OFF + 2 brightness): 1-50% → level 1, 51-100% → level 2
+        Example: 5 levels (OFF + 4 brightness): 1-25% → level 1, 26-50% → level 2, 51-75% → level 3, 76-100% → level 4
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                enabled:
+                  type: boolean
+                  description: Whether the lamp should be enabled
+                  default: true
+                level:
+                  type: integer
+                  minimum: 0
+                  maximum: 100
+                  description: Lamp brightness percentage (0% = off, 100% = maximum brightness)
+              required:
+                - level
+              example:
+                enabled: true
+                level: 50
+      responses:
+        '200':
+          description: Lamp control result
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      enabled:
+                        type: boolean
+                        description: Whether the lamp is enabled
+                      level:
+                        type: integer
+                        description: Current lamp level percentage (0-100%)
+                      percentage:
+                        type: integer
+                        description: Current lamp percentage (same as level)
+                      actualLevel:
+                        type: integer
+                        description: Internal brightness level used by hardware (0=OFF, 1 to maxLevels-1 for brightness levels)
+              example:
+                success: true
+                enabled: true
+                level: 50
+                percentage: 50
+                actualLevel: 1
+
+  /api/version:
+    get:
+      tags:
+        - Status
+      summary: Get firmware version
+      description: |
+        Retrieve the current firmware version information.
+        Version is read from version.txt file or defaults to 2.0.0.
+      responses:
+        '200':
+          description: Current firmware version
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  version:
+                    type: string
+                    description: Firmware version string
+                required:
+                  - version
+              example:
+                version: "2.0.0"
+
+  /update:
+    get:
+      tags:
+        - Update
+      summary: Firmware update page
+      description: HTML form for uploading a firmware `.bin` file.
+      responses:
+        '200':
+          description: HTML page
+          content:
+            text/html:
+              schema:
+                type: string
+    post:
+      tags:
+        - Update
+      summary: Upload firmware via multipart
+      description: |
+        Upload a firmware `.bin` file as `multipart/form-data` under form field `firmware`.
+        The device flashes the firmware and reboots.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                firmware:
+                  type: string
+                  format: binary
+      responses:
+        '200':
+          description: Update accepted, reboot initiated
+          content:
+            text/plain:
+              schema:
+                type: string
+        '400':
+          description: Invalid upload
+          content:
+            text/plain:
+              schema:
+                type: string
+
+  /api/delete-all-sessions:
+    post:
+      tags:
+        - Data
+      summary: Delete all session files
+      description: |
+        Delete all recorded session files from the device storage.
+        This operation cannot be undone. Use with caution.
+      responses:
+        '200':
+          description: Deletion operation result
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      deleted:
+                        type: integer
+                        description: Number of files successfully deleted
+                      message:
+                        type: string
+                        description: Detailed result message
+                      error:
+                        type: string
+                        description: Error message if operation failed
+              example:
+                success: true
+                deleted: 5
+                message: "Successfully deleted 5 session files"
+
+  /api/leak-alarm/reset:
+    post:
+      tags:
+        - Status
+      summary: Reset all persistent leak alarms
+      description: |
+        Clear all stored leak alarm flags (front and back sensors).
+        This is typically triggered from the web UI after the cause of a leak
+        has been fixed and the housing has been checked and dried.
+      responses:
+        '200':
+          description: Leak alarms successfully cleared
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      message:
+                        type: string
+                        description: Human readable confirmation message
+              example:
+                success: true
+                message: "All persistent leak alarms cleared"
+
+  /api/leak-alarm/reset-front:
+    post:
+      tags:
+        - Status
+      summary: Reset front sensor persistent leak alarm
+      description: |
+        Clear only the persistent leak alarm flag for the front water sensor.
+        The global leak alarm flag will be updated according to remaining alarms.
+      responses:
+        '200':
+          description: Front leak alarm successfully cleared
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      message:
+                        type: string
+                        description: Human readable confirmation message
+              example:
+                success: true
+                message: "Front sensor leak alarm cleared"
+
+  /api/leak-alarm/reset-back:
+    post:
+      tags:
+        - Status
+      summary: Reset back sensor persistent leak alarm
+      description: |
+        Clear only the persistent leak alarm flag for the back water sensor.
+        The global leak alarm flag will be updated according to remaining alarms.
+      responses:
+        '200':
+          description: Back leak alarm successfully cleared
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      message:
+                        type: string
+                        description: Human readable confirmation message
+              example:
+                success: true
+                message: "Back sensor leak alarm cleared"
+
+components:
+  parameters:
+    SessionFilename:
+      name: filename
+      in: path
+      required: true
+      description: Session file name as returned by /api/sessions
+      schema:
+        type: string
+        pattern: '^session_[0-9]{4}(-[0-9]{2})?\.bin$'
+      example: "session_0003.bin"
+  responses:
+    UnknownApiEndpoint:
+      description: Unknown /api/ path or unsupported method
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiResponse'
+          example:
+            success: false
+            error: "Unknown API endpoint"
+  schemas:
+    SystemStatus:
+      type: object
+      properties:
+        uptime:
+          type: integer
+          description: System uptime in milliseconds since last boot
+          example: 129752
+        totalUptime:
+          type: integer
+          description: Total accumulated uptime in seconds across all boots
+          example: 5649
+        dataPoints:
+          type: integer
+          description: Number of data points currently in memory buffer
+          example: 100
+        isDataloggerRunning:
+          type: boolean
+          description: Whether the data logging system is active
+          example: true
+        waterSensorFront:
+          type: boolean
+          description: Front water leak sensor state (true = leak detected)
+          example: false
+        waterSensorBack:
+          type: boolean
+          description: Back water leak sensor state (true = leak detected)
+          example: false
+        leftButton:
+          type: boolean
+          description: Left control button state (true = pressed)
+          example: false
+        rightButton:
+          type: boolean
+          description: Right control button state (true = pressed)
+          example: false
+        lampLevel:
+          type: integer
+          description: Current front lamp brightness percentage (0% = off, 100% = maximum)
+          minimum: 0
+          maximum: 100
+          example: 0
+        beeperEnabled:
+          type: boolean
+          description: Whether the beeper is enabled
+          example: false
+        beeperActive:
+          type: boolean
+          description: Whether the beeper is currently actively beeping
+          example: false
+
+    DataPoint:
+      type: object
+      properties:
+        timestamp:
+          type: integer
+          description: Timestamp in milliseconds since device boot
+          example: 129784
+        tempMotor:
+          type: number
+          format: float
+          description: Motor temperature in Celsius
+          example: 21.0
+        tempMosfet:
+          type: number
+          format: float
+          description: MOSFET temperature in Celsius
+          example: 22.8
+        batteryVoltage:
+          type: number
+          format: float
+          description: Battery voltage in Volts
+          example: 52.5
+        current:
+          type: number
+          format: float
+          description: Input current in Amperes
+          example: 0.0
+        avgMotorCurrent:
+          type: number
+          format: float
+          description: Average motor current in Amperes
+          example: 0.0
+        eRPM:
+          type: number
+          format: float
+          description: Motor eRPM (revolutions per minute)
+          example: 0
+        dutyCycle:
+          type: number
+          format: float
+          description: Motor duty cycle as percentage
+          example: 0.0
+        temperature:
+          type: number
+          format: float
+          nullable: true
+          description: Ambient temperature in Celsius, null without a valid DHT reading
+          example: 22.5
+        humidity:
+          type: number
+          format: float
+          nullable: true
+          minimum: 0
+          maximum: 100
+          description: Ambient relative humidity in percent, null without a valid DHT reading
+          example: 65.2
+        batteryLevel:
+          type: integer
+          description: Battery level as percentage
+          minimum: 0
+          maximum: 100
+          example: 85
+        leakSensorState:
+          type: integer
+          description: Water leak sensor state (0 = no leak, 1 = leak detected)
+          example: 0
+        ledBrightness:
+          type: integer
+          description: LED lamp brightness as percentage (0-100%)
+          example: 75
+        leftButton:
+          type: integer
+          description: Left button state (0=released, 1=pressed)
+          example: 0
+        rightButton:
+          type: integer
+          description: Right button state (0=released, 1=pressed)
+          example: 0
+        beeperEnabled:
+          type: integer
+          description: Beeper enabled state (0=disabled, 1=enabled)
+          example: 1
+        beeperActive:
+          type: integer
+          description: Beeper currently beeping state (0=silent, 1=active)
+          example: 0
+        totalUptime:
+          type: integer
+          description: Total uptime in seconds at time of measurement
+          example: 5649
+
+    DeviceSettings:
+      type: object
+      properties:
+        # Motor and Speed Settings
+        speedSteps:
+          type: integer
+          description: Number of speed steps (1-20)
+          minimum: 1
+          maximum: 20
+          example: 10
+        standbyDelaySeconds:
+          type: integer
+          description: Standby delay in seconds (10-600)
+          minimum: 10
+          maximum: 600
+          example: 60
+        batteryPowerMax:
+          type: integer
+          description: Maximum battery power in Amperes (10-100)
+          minimum: 10
+          maximum: 100
+          example: 40
+        minSpeedPercent:
+          type: number
+          format: float
+          description: Minimum speed as percentage (0.1-1.0)
+          minimum: 0.1
+          maximum: 1.0
+          example: 0.38
+        maxSpeedRpm:
+          type: number
+          format: float
+          description: Maximum speed in eRPM (1000-50000)
+          minimum: 1000
+          maximum: 50000
+          example: 15800
+        speedUpTimeMs:
+          type: integer
+          description: Speed up time in milliseconds (100-10000)
+          minimum: 100
+          maximum: 10000
+          example: 3000
+        speedDownTimeMs:
+          type: integer
+          description: Speed down time in milliseconds (50-5000)
+          minimum: 50
+          maximum: 5000
+          example: 500
+        maxTimeOverloadedMs:
+          type: integer
+          description: Maximum overload time in milliseconds (1000-30000)
+          minimum: 1000
+          maximum: 30000
+          example: 5000
+        
+        # Jam Detection
+        jamMin:
+          type: number
+          format: float
+          description: Minimum jam detection threshold (0.05-0.5)
+          minimum: 0.05
+          maximum: 0.5
+          example: 0.2
+        jamDetectionThreshold:
+          type: number
+          format: float
+          description: Jam detection threshold (0.1-1.0)
+          minimum: 0.1
+          maximum: 1.0
+          example: 0.5
+        
+        # Battery Settings
+        cellsInSeries:
+          type: integer
+          description: Number of battery cells in series (1-20)
+          minimum: 1
+          maximum: 20
+          example: 13
+        
+        # LED Bar Settings
+        ledBarNum:
+          type: integer
+          description: Number of LEDs in bar (1-50)
+          minimum: 1
+          maximum: 50
+          example: 10
+        ledBarBrightness:
+          type: integer
+          description: LED bar brightness (1-255)
+          minimum: 1
+          maximum: 255
+          example: 15
+        ledBarBrightnessSecond:
+          type: integer
+          description: LED bar secondary brightness (1-255)
+          minimum: 1
+          maximum: 255
+          example: 3
+        ledFrequency:
+          type: integer
+          description: LED frequency in Hz (100-10000)
+          minimum: 100
+          maximum: 10000
+          example: 960
+        
+        # Lamp Settings
+        lampMaxLevels:
+          type: integer
+          description: Number of lamp brightness levels including OFF (2-10)
+          minimum: 2
+          maximum: 10
+          example: 3
+        lampBrightness:
+          type: array
+          description: Array of brightness values for each lamp level (Level 0 must be 0 for OFF)
+          items:
+            type: integer
+            minimum: 0
+            maximum: 255
+          minItems: 10
+          maxItems: 10
+          example: [0, 50, 200, 0, 0, 0, 0, 0, 0, 0]
+        
+        # WiFi Settings
+        wifiSSID:
+          type: string
+          description: WiFi SSID (max 31 characters)
+          maxLength: 31
+          example: "DPVControl"
+        wifiPassword:
+          type: string
+          description: WiFi password (max 31 characters)
+          maxLength: 31
+          example: "DPVControl"
+
+        # Home Network (STA) Settings
+        staSSID:
+          type: string
+          description: Home network SSID for station mode. Empty disables STA.
+          maxLength: 31
+          example: "MyHomeWiFi"
+        staPassword:
+          type: string
+          description: Home network password for station mode.
+          maxLength: 63
+          example: "supersecret"
+        apAutoOffMinutes:
+          type: integer
+          description: Minutes without STA connection before disabling WiFi entirely. 0 disables auto-off.
+          minimum: 0
+          maximum: 1440
+          example: 0
+        apManualOverride:
+          type: boolean
+          description: Keep AP on even when STA is connected.
+          example: false
+        
+        # System Settings
+        beeperEnabled:
+          type: boolean
+          description: Whether the beeper is enabled
+          example: true
+        logLevel:
+          type: integer
+          description: Log level (0=Error, 1=Info, 2=Debug)
+          minimum: 0
+          maximum: 2
+          example: 1
+        standbyBlinkStartMinutes:
+          type: integer
+          description: Standby blink start time in minutes (1-60)
+          minimum: 1
+          maximum: 60
+          example: 15
+        standbyBlinkDurationSeconds:
+          type: integer
+          description: Standby blink duration in seconds (1-60)
+          minimum: 1
+          maximum: 60
+          example: 10
+        humidityWarnPercent:
+          type: integer
+          description: |
+            Tail humidity warning threshold in %RH. 0 disables the warning, otherwise 50-95.
+            Other values are rejected ({"success":false,"error":...}).
+          minimum: 0
+          maximum: 95
+          default: 70
+          example: 70
+        humidityWarnDelaySeconds:
+          type: integer
+          description: |
+            Seconds the humidity must stay at/above humidityWarnPercent before the warning starts,
+            and below humidityWarnPercent - 8 before it ends (60-1800).
+          minimum: 60
+          maximum: 1800
+          default: 300
+          example: 300
+
+    SessionInfo:
+      type: object
+      properties:
+        filename:
+          type: string
+          description: Original session filename
+          example: "session_0003.bin"
+        displayName:
+          type: string
+          description: Human-readable session name
+          example: "Session 0003 (Current)"
+        sessionNumber:
+          type: string
+          description: Session number extracted from filename
+          example: "0003"
+        splitInfo:
+          type: string
+          description: Split part information for multi-part sessions
+          example: "02"
+        isCurrent:
+          type: boolean
+          description: Whether this is the currently active session
+          example: true
+      required:
+        - filename
+        - displayName
+        - sessionNumber
+        - splitInfo
+        - isCurrent
+
+    ApiResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          description: Whether the operation was successful
+        message:
+          type: string
+          description: Optional message with additional information
+        error:
+          type: string
+          description: Error description if success is false
+      required:
+        - success
+
+  securitySchemes: {}
+
+security: [] 
