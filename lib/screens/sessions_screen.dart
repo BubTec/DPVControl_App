@@ -15,7 +15,7 @@ class SessionsScreen extends StatefulWidget {
 }
 
 class _SessionsScreenState extends State<SessionsScreen> {
-  List<DpvSession>? _sessions;
+  List<DpvSessionGroup>? _sessions;
   String? _error;
   bool _loading = false;
   bool _wasConnected = false;
@@ -38,7 +38,7 @@ class _SessionsScreenState extends State<SessionsScreen> {
       _error = null;
     });
     try {
-      final list = await client.getSessions();
+      final list = await client.getSessionGroups();
       if (!mounted) return;
       setState(() => _sessions = list);
     } on DpvApiException catch (e) {
@@ -104,8 +104,8 @@ class _SessionsScreenState extends State<SessionsScreen> {
           return ListTile(
             leading: Icon(s.isCurrent ? Icons.fiber_manual_record : Icons.history,
                 color: s.isCurrent ? Colors.red : null),
-            title: Text(s.displayName),
-            subtitle: Text(s.filename),
+            title: Text(s.label),
+            subtitle: Text(_details(s)),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => Navigator.of(context).push(MaterialPageRoute(
               builder: (_) => ChangeNotifierProvider.value(
@@ -144,5 +144,11 @@ class _SessionsScreenState extends State<SessionsScreen> {
         Expanded(child: body),
       ],
     );
+  }
+
+  static String _details(DpvSessionGroup s) {
+    final parts = s.parts.length == 1 ? '1 Teil' : '${s.parts.length} Teile';
+    if (!s.hasStats) return parts;
+    return '${s.datapoints} Messpunkte · $parts';
   }
 }

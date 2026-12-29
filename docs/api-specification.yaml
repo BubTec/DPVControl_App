@@ -6,7 +6,7 @@ info:
     Every unknown /api/ path (or a path with an unsupported method) answers
     404 with components/responses/UnknownApiEndpoint. Other unknown paths redirect to the
     captive portal at http://4.3.2.1/.
-  version: 1.9.1
+  version: 1.12.0
   contact:
     name: DPV Control Project
     url: https://bubtec.de/2024/10/29/diy-scooter-dpv-mit-aquazepp-und-dpvcontrol/
@@ -151,8 +151,42 @@ paths:
                     example: false
                   batteryLevel:
                     type: integer
-                    description: Estimated battery charge level in percent (0-100)
+                    description: Estimated battery charge level in percent (0-100). Only meaningful while batteryLevelKnown is true.
                     example: 85
+                  batteryLevelKnown:
+                    type: boolean
+                    description: |
+                      False until the VESC reported a real battery voltage, e.g. on USB power only
+                      (battery disconnected) or while the VESC does not answer.
+                    example: true
+                  vescLink:
+                    type: string
+                    enum: [unknown, ok, noBattery, lost]
+                    description: |
+                      UART link to the VESC. The motor only runs with "ok".
+                      unknown = no reply yet after boot, noBattery = VESC answers but reports no
+                      battery voltage (USB power only), lost = no valid reply for 2 s.
+                    example: ok
+                  resetReason:
+                    type: string
+                    enum: [unknown, powerOn, external, software, panic, interruptWatchdog, taskWatchdog, otherWatchdog, deepSleep, brownout, sdio]
+                    description: Reason of the last reset of the controller
+                    example: powerOn
+                  unexpectedResets:
+                    type: integer
+                    minimum: 0
+                    description: Number of crashes, watchdog resets and brownouts, stored across reboots
+                    example: 0
+                  freeHeap:
+                    type: integer
+                    minimum: 0
+                    description: Free heap in bytes
+                    example: 182344
+                  minFreeHeap:
+                    type: integer
+                    minimum: 0
+                    description: Lowest free heap since boot in bytes
+                    example: 151208
                   leakAlarmPersistent:
                     type: boolean
                     description: Global persistent leak alarm flag (true if any leak alarm is stored)
@@ -213,6 +247,12 @@ paths:
                 loggingActive: true
                 storageTotalBytes: 917504
                 storageUsedBytes: 245760
+                batteryLevelKnown: true
+                vescLink: ok
+                resetReason: powerOn
+                unexpectedResets: 0
+                freeHeap: 182344
+                minFreeHeap: 151208
 
   /api/data:
     get:
@@ -435,6 +475,10 @@ paths:
       description: |
         Retrieve a list of all recorded session files with metadata.
         Sessions are sorted with newest first and grouped by session number.
+        A long session is stored in parts of up to 64 KiB ("session_0002.bin",
+        "session_0002-01.bin", ...). Parts share sessionNumber; clients join them to one session
+        (start = smallest startMs, end = largest endMs of the parts with datapoints). When storage
+        runs low the oldest parts are deleted, so part 0 of a session can be missing.
       responses:
         '200':
           description: Array of available sessions
@@ -450,11 +494,28 @@ paths:
                   sessionNumber: "0003"
                   splitInfo: ""
                   isCurrent: true
-                - filename: "session_0002-02.bin"
-                  displayName: "Session 0002 (Part 02)"
+                  startMs: 0
+                  endMs: 0
+                  durationSeconds: 0
+                  datapoints: 0
+                - filename: "session_0002-01.bin"
+                  displayName: "Session 0002 (Part 01)"
                   sessionNumber: "0002"
-                  splitInfo: "02"
+                  splitInfo: "01"
                   isCurrent: false
+                  startMs: 4215000
+                  endMs: 8410000
+                  durationSeconds: 4195
+                  datapoints: 819
+                - filename: "session_0002.bin"
+                  displayName: "Session 0002"
+                  sessionNumber: "0002"
+                  splitInfo: ""
+                  isCurrent: false
+                  startMs: 12000
+                  endMs: 4210000
+                  durationSeconds: 4198
+                  datapoints: 819
 
   /api/sessions/{filename}/data:
     get:
@@ -569,7 +630,13 @@ paths:
         - `action` is optional: `stop` and `emergency_stop` stop the motor, `speed_up` and `speed_down`
           change the speed by one step (`speed` is ignored; at the limits the step does not change, and
           `speed_up` respects the overload throttle). On a stopped motor a step action starts it at the
-          current step. With `enabled: false` every action stops the motor.
+          current step. `keepalive` only confirms the connection and does not change the motor.
+          With `enabled: false` every action stops the motor.
+        Remote control heartbeat: while the motor runs under remote control, the client must send a
+        motor command or `keepalive` at least every 5 seconds (the web UI sends one every second).
+        Otherwise the device stops the motor and leaves the remote control mode.
+        The main loop executes the command; the reply is sent after it has taken the command (at
+        most 500 ms later).
         Invalid requests (not a JSON object, missing or non-boolean `enabled`, unknown `action`) return
         400 and do not change the motor state.
       requestBody:
@@ -590,7 +657,7 @@ paths:
                   description: Motor speed percentage (0% = minimum, 100% = maximum power)
                 action:
                   type: string
-                  enum: [speed_up, speed_down, stop, emergency_stop]
+                  enum: [speed_up, speed_down, stop, emergency_stop, keepalive]
                   description: Optional motor control action, see operation description
               required:
                 - enabled
@@ -609,7 +676,9 @@ paths:
                     properties:
                       enabled:
                         type: boolean
-                        description: Whether the motor is enabled
+                        description: |
+                          Whether the motor is enabled. For `keepalive`: whether the motor runs under
+                          remote control (false after a heartbeat timeout or a stop at the device).
                       speed:
                         type: integer
                         description: Current motor speed percentage (0 when stopped)
@@ -723,7 +792,11 @@ paths:
       summary: Upload firmware via multipart
       description: |
         Upload a firmware `.bin` file as `multipart/form-data` under form field `firmware`.
-        The device flashes the firmware and reboots.
+        The device flashes the firmware and reboots. Refused before the upload starts while the
+        motor runs (motor must be off or in standby).
+        The new image is confirmed after 30 s of stable operation (or an intentional reboot via
+        /api/reboot). A crash, watchdog reset or power loss before that returns to the previous
+        firmware.
       requestBody:
         required: true
         content:
@@ -742,11 +815,12 @@ paths:
               schema:
                 type: string
         '400':
-          description: Invalid upload
+          description: Invalid upload, or the motor is running
           content:
             text/plain:
               schema:
                 type: string
+              example: "Update failed: Stop the motor before updating\n"
 
   /api/firmware/update:
     post:
@@ -783,7 +857,7 @@ paths:
                 success: true
                 message: "Update OK. Rebooting..."
         '400':
-          description: Invalid request body or firmware URL
+          description: Invalid request body or firmware URL, or the motor is running ("Stop the motor before updating")
           content:
             application/json:
               schema:
@@ -1304,12 +1378,36 @@ components:
           type: boolean
           description: Whether this is the currently active session
           example: true
+        startMs:
+          type: integer
+          minimum: 0
+          description: Timestamp (ms since boot) of the first row, 0 if the file has no rows yet
+          example: 12000
+        endMs:
+          type: integer
+          minimum: 0
+          description: Timestamp (ms since boot) of the last row, 0 if the file has no rows yet
+          example: 4210000
+        durationSeconds:
+          type: integer
+          minimum: 0
+          description: (endMs - startMs) / 1000 of this file, 0 if it has no rows
+          example: 4198
+        datapoints:
+          type: integer
+          minimum: 0
+          description: Number of rows in this file
+          example: 819
       required:
         - filename
         - displayName
         - sessionNumber
         - splitInfo
         - isCurrent
+        - startMs
+        - endMs
+        - durationSeconds
+        - datapoints
 
     ApiResponse:
       type: object

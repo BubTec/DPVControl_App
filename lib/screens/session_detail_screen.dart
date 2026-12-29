@@ -14,7 +14,7 @@ import '../widgets/data_charts.dart';
 class SessionDetailScreen extends StatefulWidget {
   const SessionDetailScreen({super.key, required this.session});
 
-  final DpvSession session;
+  final DpvSessionGroup session;
 
   @override
   State<SessionDetailScreen> createState() => _SessionDetailScreenState();
@@ -39,7 +39,7 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
       _error = null;
     });
     try {
-      final data = await client.getSessionData(widget.session.filename);
+      final data = await client.getSessionGroupData(widget.session);
       if (!mounted) return;
       setState(() {
         _data = data;
@@ -56,9 +56,9 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
     final client = context.read<DeviceController>().client;
     setState(() => _exporting = true);
     try {
-      final csv = await client.getSessionCsv(widget.session.filename);
+      final csv = await client.getSessionGroupCsv(widget.session);
       final dir = await getTemporaryDirectory();
-      final name = widget.session.filename.replaceAll('.bin', '.csv');
+      final name = widget.session.csvName;
       final file = File('${dir.path}/$name');
       await file.writeAsString(csv);
       await SharePlus.instance.share(ShareParams(
@@ -79,7 +79,7 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
     final data = _data;
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.session.displayName),
+        title: Text(widget.session.title),
         actions: [
           IconButton(
             tooltip: 'CSV teilen',

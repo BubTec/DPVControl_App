@@ -50,12 +50,12 @@ class _ReportIssueScreenState extends State<ReportIssueScreen> {
     String? deviceError;
     if (c.isConnected) {
       try {
-        final sessions = await c.client.getSessions();
-        if (sessions.isNotEmpty) {
-          final latest = sessions.first;
-          sessionName = latest.displayName;
-          csvName = latest.filename.replaceAll('.bin', '.csv');
-          csv = await c.client.getSessionCsv(latest.filename);
+        final sessions = await c.client.getSessionGroups();
+        final latest = sessions.where((s) => s.hasData).firstOrNull;
+        if (latest != null) {
+          sessionName = latest.label;
+          csvName = latest.csvName;
+          csv = await c.client.getSessionGroupCsv(latest);
         }
       } on DpvApiException catch (e) {
         deviceError = e.message;

@@ -197,6 +197,11 @@ class DpvSession {
     required this.sessionNumber,
     required this.splitInfo,
     required this.isCurrent,
+    this.startMs = 0,
+    this.endMs = 0,
+    this.durationSeconds = 0,
+    this.datapoints = 0,
+    this.hasStats = false,
   });
 
   final String filename;
@@ -205,6 +210,20 @@ class DpvSession {
   final String splitInfo;
   final bool isCurrent;
 
+  /// Timestamps (ms since boot) of the first and last row, 0 without rows.
+  final int startMs;
+  final int endMs;
+  final int durationSeconds;
+  final int datapoints;
+
+  /// False for firmware before API 1.12.0, which does not report row statistics.
+  final bool hasStats;
+
+  /// Whether the file may contain rows (unknown on older firmware).
+  bool get hasData => !hasStats || datapoints > 0;
+
+  int get partIndex => int.tryParse(splitInfo) ?? 0;
+
   factory DpvSession.fromJson(Map<String, dynamic> j) {
     return DpvSession(
       filename: '${j['filename'] ?? ''}',
@@ -212,8 +231,119 @@ class DpvSession {
       sessionNumber: '${j['sessionNumber'] ?? ''}',
       splitInfo: '${j['splitInfo'] ?? ''}',
       isCurrent: _bool(j['isCurrent']),
+      startMs: _int(j['startMs']),
+      endMs: _int(j['endMs']),
+      durationSeconds: _int(j['durationSeconds']),
+      datapoints: _int(j['datapoints']),
+      hasStats: j.containsKey('datapoints'),
     );
   }
+}
+
+/// One recorded session. The device stores long sessions in parts of 64 KiB
+/// (`session_0002.bin`, `session_0002-01.bin`, ...); the UI shows them as one entry.
+class DpvSessionGroup {
+  DpvSessionGroup._({
+    required this.key,
+    required this.number,
+    required this.parts,
+    required this.isCurrent,
+    required this.startMs,
+    required this.endMs,
+    required this.datapoints,
+    required this.hasStats,
+    required this.truncated,
+  });
+
+  /// Session number, or the file name for files without a number.
+  final String key;
+  final String number;
+
+  /// Parts in recording order.
+  final List<DpvSession> parts;
+  final bool isCurrent;
+  final int startMs;
+  final int endMs;
+  final int datapoints;
+  final bool hasStats;
+
+  /// The oldest parts were deleted because storage ran low (part 0 missing).
+  final bool truncated;
+
+  int get durationSeconds => ((endMs - startMs) / 1000).round().clamp(0, 1 << 31);
+
+  /// Parts that may contain rows, in recording order.
+  List<DpvSession> get dataParts => parts.where((p) => p.hasData).toList();
+
+  bool get hasData => dataParts.isNotEmpty;
+
+  /// Duration text as in the web UI; empty if unknown, without rows or for the
+  /// live session (the device reports its duration as 0).
+  String get durationText {
+    if (!hasStats || isCurrent) return '';
+    // A row is saved at least once a minute: a single row means less than a minute
+    if (datapoints > 1) return formatSessionDuration(durationSeconds);
+    if (datapoints == 1) return '< 1 min';
+    return '';
+  }
+
+  String get title =>
+      number.isNotEmpty ? 'Session $number' : parts.first.displayName;
+
+  /// Full label as in the web UI, e.g. "Session 0005 · 2 h 04 min (Live)".
+  String get label {
+    if (number.isEmpty) return title;
+    final duration = durationText;
+    return '$title${duration.isNotEmpty ? ' · $duration' : ''}'
+        '${isCurrent ? ' (Live)' : ''}'
+        '${truncated ? ' (gekürzt)' : ''}';
+  }
+
+  String get csvName => number.isNotEmpty
+      ? 'session_$number.csv'
+      : key.replaceAll('.bin', '.csv');
+
+  /// Groups the files of `GET /api/sessions`; live session first, then newest first.
+  static List<DpvSessionGroup> group(List<DpvSession> files) {
+    final byKey = <String, List<DpvSession>>{};
+    for (final f in files) {
+      final key = f.sessionNumber.isNotEmpty ? f.sessionNumber : f.filename;
+      byKey.putIfAbsent(key, () => []).add(f);
+    }
+    final list = byKey.entries.map((e) {
+      final parts = e.value..sort((a, b) => a.partIndex.compareTo(b.partIndex));
+      final number = parts.first.sessionNumber;
+      final withRows = parts.where((p) => p.datapoints > 0).toList();
+      return DpvSessionGroup._(
+        key: e.key,
+        number: number,
+        parts: parts,
+        isCurrent: parts.any((p) => p.isCurrent),
+        startMs: withRows.isEmpty
+            ? 0
+            : withRows.map((p) => p.startMs).reduce((a, b) => a < b ? a : b),
+        endMs: withRows.isEmpty
+            ? 0
+            : withRows.map((p) => p.endMs).reduce((a, b) => a > b ? a : b),
+        datapoints: withRows.fold(0, (sum, p) => sum + p.datapoints),
+        hasStats: parts.every((p) => p.hasStats),
+        truncated: number.isNotEmpty && !parts.any((p) => p.splitInfo.isEmpty),
+      );
+    }).toList();
+    list.sort((a, b) {
+      if (a.isCurrent != b.isCurrent) return a.isCurrent ? -1 : 1;
+      return (int.tryParse(b.number) ?? 0).compareTo(int.tryParse(a.number) ?? 0);
+    });
+    return list;
+  }
+}
+
+/// Duration for the session list: "45 s", "12 min", "2 h 05 min".
+String formatSessionDuration(int seconds) {
+  if (seconds < 60) return '$seconds s';
+  final minutes = seconds ~/ 60;
+  if (minutes < 60) return '$minutes min';
+  return '${minutes ~/ 60} h ${(minutes % 60).toString().padLeft(2, '0')} min';
 }
 
 /// Response of `GET /api/sessions/{file}/data`.

@@ -237,6 +237,65 @@ class DpvClient {
     return utf8.decode(r.bodyBytes, allowMalformed: true);
   }
 
+  Future<List<DpvSessionGroup>> getSessionGroups() async =>
+      DpvSessionGroup.group(await getSessions());
+
+  /// Chart data of all parts of a session, joined in recording order.
+  Future<DpvSessionData> getSessionGroupData(DpvSessionGroup session) async {
+    final points = <DpvDataPoint>[];
+    var total = 0;
+    var duration = 0;
+    String? error;
+    // One request at a time: the device handles a single client connection per loop
+    for (final part in session.dataParts) {
+      final data = await getSessionData(part.filename);
+      if (data.error != null) {
+        error ??= data.error;
+        continue;
+      }
+      points.addAll(data.points);
+      total += data.totalDatapoints;
+      duration += data.durationSeconds;
+    }
+    return DpvSessionData(
+      points: points,
+      // The list reports no duration for the live session; use the loaded rows instead
+      durationSeconds: session.hasStats && !session.isCurrent
+          ? session.durationSeconds
+          : points.length > 1
+              ? ((points.last.timestampMs - points.first.timestampMs) / 1000).round()
+              : duration,
+      totalDatapoints: total,
+      error: points.isEmpty ? (error ?? 'Noch keine Daten aufgezeichnet.') : null,
+    );
+  }
+
+  /// Complete session as one CSV: the header is kept once and the comment lines
+  /// (skipped rows, limits) are moved to the end.
+  Future<String> getSessionGroupCsv(DpvSessionGroup session) async {
+    final parts = session.dataParts;
+    if (parts.isEmpty) {
+      throw DpvApiException('Noch keine Daten aufgezeichnet.');
+    }
+    var header = '';
+    final rows = <String>[];
+    final notes = <String>[];
+    for (final part in parts) {
+      final lines = (await getSessionCsv(part.filename)).split(RegExp(r'\r?\n'));
+      for (var i = 0; i < lines.length; i++) {
+        final line = lines[i];
+        if (i == 0) {
+          if (header.isEmpty) header = line;
+        } else if (line.startsWith('#')) {
+          notes.add(parts.length > 1 ? '$line (${part.filename})' : line);
+        } else if (line.isNotEmpty) {
+          rows.add(line);
+        }
+      }
+    }
+    return '${[header, ...rows, ...notes].join('\r\n')}\r\n';
+  }
+
   /// Returns the number of deleted session files.
   Future<int> deleteAllSessions() async {
     final json = await _post('/api/delete-all-sessions',
