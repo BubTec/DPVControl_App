@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:dpvcontrol_app/api/dpv_client.dart';
 import 'package:dpvcontrol_app/api/firmware_update_service.dart';
@@ -73,6 +74,62 @@ void main() {
       expect(paths, ['/api/status']);
     },
   );
+
+  test('the firmware update request arrives in one TCP segment', () async {
+    final server = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(server.close);
+    final chunks = <List<int>>[];
+    server.listen((socket) {
+      socket.listen((chunk) {
+        chunks.add(chunk);
+        const reply = '{"success":true,"message":"Update OK. Rebooting..."}';
+        socket.write(
+          'HTTP/1.1 200 OK\r\nContent-Type: application/json\r\n'
+          'Content-Length: ${reply.length}\r\n\r\n$reply',
+        );
+        // Like the restarting controller: the connection is never closed.
+        addTearDown(socket.destroy);
+      });
+    });
+    final client = DpvClient(baseUrl: 'http://127.0.0.1:${server.port}');
+    addTearDown(client.close);
+
+    await client.updateFirmware(releaseUrl, expectedBaseUrl: client.baseUrl);
+
+    final request = latin1.decode(chunks.single);
+    expect(request, startsWith('POST /api/firmware/update HTTP/1.1\r\n'));
+    expect(request, contains('\r\nContent-Type: application/json\r\n'));
+    expect(request, contains('\r\nContent-Length: 85\r\n'));
+    expect(request, endsWith('\r\n\r\n${jsonEncode({'url': releaseUrl})}'));
+  });
+
+  test('raw responses need a complete header and body', () {
+    final request = http.Request('POST', Uri.parse('http://4.3.2.1/x'));
+    http.Response? parse(String raw, {required bool closed}) =>
+        DpvClient.parseRawResponse(latin1.encode(raw), request, closed: closed);
+    final reply = parse(
+      'HTTP/1.1 500 Error\r\ncontent-length: 2\r\n\r\n{}junk',
+      closed: false,
+    )!;
+    expect(reply.statusCode, 500);
+    expect(reply.body, '{}');
+    expect(parse('HTTP/1.1 200 OK\r\n', closed: false), isNull);
+    expect(
+      parse('HTTP/1.1 200 OK\r\nContent-Length: 5\r\n\r\n{}', closed: false),
+      isNull,
+    );
+    expect(parse('HTTP/1.1 200 OK\r\n\r\n{}', closed: false), isNull);
+    expect(parse('HTTP/1.1 200 OK\r\n\r\n{}', closed: true)!.body, '{}');
+    expect(
+      () => parse('HTTP/1.1 200 OK\r\n', closed: true),
+      throwsA(isA<http.ClientException>()),
+    );
+    expect(
+      () =>
+          parse('HTTP/1.1 200 OK\r\nContent-Length: 5\r\n\r\n{}', closed: true),
+      throwsA(isA<http.ClientException>()),
+    );
+  });
 
   test('a lost update reply makes the app read the version again', () async {
     var version = '3.0.9';

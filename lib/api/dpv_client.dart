@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 import 'package:http/io_client.dart';
@@ -26,11 +27,17 @@ class DpvApiException implements Exception {
 class DpvClient {
   DpvClient({String baseUrl = defaultBaseUrl, http.Client? httpClient})
       : _baseUrl = normalizeBaseUrl(baseUrl),
-        _http = httpClient ?? _createClient();
+        _http = httpClient ?? _createClient(),
+        _socketWrites = httpClient == null;
 
   static const defaultBaseUrl = 'http://4.3.2.1';
+  static const _connectTimeout = Duration(seconds: 4);
 
   final http.Client _http;
+
+  /// Whether requests that need one TCP write use a raw socket. Injected
+  /// clients (tests) receive every request instead.
+  final bool _socketWrites;
   String _baseUrl;
   Future<void> _queueTail = Future.value();
 
@@ -41,7 +48,7 @@ class DpvClient {
   static http.Client _createClient() {
     final inner = HttpClient()
       ..idleTimeout = Duration.zero
-      ..connectionTimeout = const Duration(seconds: 4);
+      ..connectionTimeout = _connectTimeout;
     return IOClient(inner);
   }
 
@@ -76,6 +83,7 @@ class DpvClient {
     Object? body,
     Duration timeout = const Duration(seconds: 6),
     String? expectedBaseUrl,
+    bool oneWrite = false,
   }) {
     return _serialized(() async {
       if (expectedBaseUrl != null && _baseUrl != expectedBaseUrl) {
@@ -93,6 +101,9 @@ class DpvClient {
       }
       request.headers['Connection'] = 'close';
       try {
+        if (oneWrite && _socketWrites) {
+          return await _sendInOneWrite(request, timeout);
+        }
         final streamed = await _http.send(request).timeout(timeout);
         final response =
             await http.Response.fromStream(streamed).timeout(timeout);
@@ -105,6 +116,126 @@ class DpvClient {
         throw DpvApiException('Verbindungsfehler: ${e.message}');
       }
     });
+  }
+
+  /// Sends header and body with a single socket write. Firmware up to at
+  /// least 3.0.17 busy-waits in `/api/firmware/update` when the body arrives
+  /// in a separate TCP segment (as dart:io sends it), which trips the
+  /// controller's task watchdog and restarts it.
+  Future<http.Response> _sendInOneWrite(
+    http.Request request,
+    Duration timeout,
+  ) async {
+    final uri = request.url;
+    final socket = await Socket.connect(
+      uri.host,
+      uri.port,
+      timeout: _connectTimeout,
+    );
+    try {
+      final head = StringBuffer()
+        ..write('${request.method} ${uri.path}')
+        ..write(uri.hasQuery ? '?${uri.query}' : '')
+        ..write(' HTTP/1.1\r\n')
+        ..write('Host: ${uri.host}${uri.port == 80 ? '' : ':${uri.port}'}\r\n');
+      request.headers.forEach((name, value) => head.write('$name: $value\r\n'));
+      head.write('\r\n');
+      socket.add([...latin1.encode(head.toString()), ...request.bodyBytes]);
+      await socket.flush().timeout(timeout);
+      // The controller restarts right after a successful update without
+      // closing the connection, so stop as soon as the response is complete.
+      final received = BytesBuilder(copy: false);
+      final done = Completer<http.Response>();
+      final subscription = socket.listen(
+        (chunk) {
+          received.add(chunk);
+          try {
+            final response = parseRawResponse(
+              received.toBytes(),
+              request,
+              closed: false,
+            );
+            if (response != null && !done.isCompleted) done.complete(response);
+          } catch (e, st) {
+            if (!done.isCompleted) done.completeError(e, st);
+          }
+        },
+        onError: (Object e, StackTrace st) {
+          if (!done.isCompleted) done.completeError(e, st);
+        },
+        onDone: () {
+          if (done.isCompleted) return;
+          try {
+            done.complete(
+              parseRawResponse(received.toBytes(), request, closed: true),
+            );
+          } catch (e, st) {
+            done.completeError(e, st);
+          }
+        },
+        cancelOnError: true,
+      );
+      try {
+        return await done.future.timeout(timeout);
+      } finally {
+        await subscription.cancel();
+      }
+    } finally {
+      socket.destroy();
+    }
+  }
+
+  /// Parses an HTTP/1.x response. Returns null while it is incomplete and
+  /// the server may still send more ([closed] is false).
+  static http.Response? parseRawResponse(
+    List<int> bytes,
+    http.BaseRequest request, {
+    required bool closed,
+  }) {
+    final split = _indexOfHeaderEnd(bytes);
+    if (split < 0) {
+      if (!closed) return null;
+      throw http.ClientException(
+        'Connection closed before full header was received',
+      );
+    }
+    final lines = latin1.decode(bytes.sublist(0, split)).split('\r\n');
+    final status = RegExp(r'^HTTP/1\.[01] (\d{3})').firstMatch(lines.first);
+    if (status == null) throw http.ClientException('Invalid HTTP status line');
+    var body = bytes.sublist(split + 4);
+    var complete = closed;
+    for (final line in lines.skip(1)) {
+      final colon = line.indexOf(':');
+      if (colon > 0 &&
+          line.substring(0, colon).trim().toLowerCase() == 'content-length') {
+        final length = int.tryParse(line.substring(colon + 1).trim());
+        if (length == null) {
+          throw http.ClientException('Invalid Content-Length');
+        }
+        if (length > body.length) {
+          if (!closed) return null;
+          throw http.ClientException(
+            'Connection closed before full body was received',
+          );
+        }
+        body = body.sublist(0, length);
+        complete = true;
+      }
+    }
+    if (!complete) return null;
+    return http.Response.bytes(body, int.parse(status[1]!), request: request);
+  }
+
+  static int _indexOfHeaderEnd(List<int> bytes) {
+    for (var i = 0; i + 3 < bytes.length; i++) {
+      if (bytes[i] == 13 &&
+          bytes[i + 1] == 10 &&
+          bytes[i + 2] == 13 &&
+          bytes[i + 3] == 10) {
+        return i;
+      }
+    }
+    return -1;
   }
 
   dynamic _decode(http.Response r) {
@@ -136,6 +267,7 @@ class DpvClient {
     Object? body,
     Duration timeout = const Duration(seconds: 6),
     String? expectedBaseUrl,
+    bool oneWrite = false,
   }) async {
     final json = _decode(await _send(
       'POST',
@@ -143,6 +275,7 @@ class DpvClient {
       body: body,
       timeout: timeout,
       expectedBaseUrl: expectedBaseUrl,
+      oneWrite: oneWrite,
     ));
     if (json is! Map<String, dynamic>) {
       throw DpvApiException('Ungültige Antwort vom Gerät');
@@ -314,6 +447,7 @@ class DpvClient {
       body: {'url': url},
       timeout: const Duration(minutes: 4),
       expectedBaseUrl: expectedBaseUrl,
+      oneWrite: true,
     );
     if (reply['success'] != true) {
       throw DpvApiException('Das Gerät hat das Update nicht bestätigt.');
