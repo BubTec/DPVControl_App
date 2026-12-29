@@ -2,7 +2,7 @@
 
 Android-App (Flutter) zur Fernsteuerung und Überwachung des DPVControl-Controllers
 (Diver Propulsion Vehicle). Die App spricht die REST-API des Geräts an
-(`docs/api-specification.yaml`, Stand API 1.9.1 der DPVControl-Firmware 3.0.9).
+(`docs/api-specification.yaml`, Stand API 1.12.0).
 
 ## Funktionen
 
@@ -11,6 +11,7 @@ Android-App (Flutter) zur Fernsteuerung und Überwachung des DPVControl-Controll
 - **Daten**: Live-Diagramme (Spannung, Ladezustand, Strom, eRPM, Duty, Temperaturen)
 - **Sessions**: Sessions des Geräts auflisten, Diagramme ansehen, CSV teilen, alle löschen
 - **Setup**: alle Geräteeinstellungen bearbeiten (Werte werden gegen die API-Grenzen geprüft), Werkseinstellungen
+  und prozentuale Helligkeitsregler für die LED-Leiste wie in der Weboberfläche
 - **Info**: Geräteadresse, WLAN-Status, Neustart, VESC-Bridge-Modus, App- und Firmware-Updates, Problem melden (Bericht und letzte Session teilen, vorausgefülltes GitHub-Issue öffnen)
 
 ## Verbindung
@@ -33,6 +34,9 @@ Unter **Info → Controller-Firmware** prüft die App ab Firmware 3.0.8 auf
 neuere stabile DPVControl-Releases. Nach Bestätigung lädt der Controller
 `firmware.bin` selbst über sein Heim-WLAN mit Internetzugang, installiert die
 Firmware und startet neu. Die Handy-App wird dabei nicht aktualisiert.
+Über **Andere Firmware-Versionen laden** können auch frühere Releases oder
+Vorabversionen ausgewählt werden. Ältere Firmware ist möglicherweise nicht mit
+den aktuellen Einstellungen kompatibel.
 
 Für ältere Firmware oder Entwicklungsstände ohne automatische Update-Funktion
 öffnet **Manuelle Update-Seite öffnen** das Upload-Formular des Controllers

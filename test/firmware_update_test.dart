@@ -30,6 +30,34 @@ Map<String, Object> release({
 };
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  test(
+    'recent releases only include supported official firmware assets',
+    () async {
+      const channel = MethodChannel('dpvcontrol/app_update');
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (call) async {
+            expect(call.method, 'recentReleases');
+            return jsonEncode([
+              release(),
+              release(prerelease: true),
+              release(url: 'https://other.invalid/firmware.bin'),
+              {...release(), 'tag_name': 'v3.0.4'},
+              {...release(), 'draft': true},
+            ]);
+          });
+      addTearDown(
+        () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(channel, null),
+      );
+      final releases = await FirmwareUpdateService().recentReleases();
+      expect(releases.length, 2);
+      expect(releases.first.tag, 'v3.0.10');
+      expect(releases.last.prerelease, isTrue);
+    },
+  );
+
   test('only newer stable official firmware updates are offered', () {
     final findUpdate = FirmwareUpdateService.newerReleaseTag;
     expect(findUpdate(release(), '3.0.9'), 'v3.0.10');

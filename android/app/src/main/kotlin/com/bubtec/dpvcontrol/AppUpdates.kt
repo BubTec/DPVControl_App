@@ -28,6 +28,7 @@ internal class AppUpdates(private val activity: MainActivity, messenger: BinaryM
                 when (call.method) {
                     "installedVersion" -> result.success(installedPackage().versionName)
                     "latestRelease" -> result.success(latestRelease(repository(call.argument("repository"))))
+                    "recentReleases" -> result.success(recentReleases(repository(call.argument("repository"))))
                     "openFirmwarePage" -> {
                         val uri = Uri.parse(call.argument<String>("url").orEmpty())
                         if (uri.scheme !in setOf("http", "https") || uri.host.isNullOrEmpty() ||
@@ -72,9 +73,17 @@ internal class AppUpdates(private val activity: MainActivity, messenger: BinaryM
     }
 
     private fun latestRelease(repository: String): String {
+        return releaseRequest(repository, "releases/latest")
+    }
+
+    private fun recentReleases(repository: String): String {
+        return releaseRequest(repository, "releases?per_page=10")
+    }
+
+    private fun releaseRequest(repository: String, path: String): String {
         val connection = connect(
             internetNetwork(),
-            URL("https://api.github.com/repos/$repository/releases/latest")
+            URL("https://api.github.com/repos/$repository/$path")
         )
         try {
             connection.setRequestProperty("Accept", "application/vnd.github+json")

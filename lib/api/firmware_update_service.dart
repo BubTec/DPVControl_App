@@ -21,6 +21,40 @@ class FirmwareUpdateService {
     return newerReleaseTag(jsonDecode(json), installedVersion);
   }
 
+  Future<List<({String tag, bool prerelease})>> recentReleases() async {
+    final json = await _channel.invokeMethod<String>('recentReleases', {
+      'repository': _repository,
+    });
+    if (json == null) throw const FormatException('Missing release metadata');
+    final releases = jsonDecode(json);
+    if (releases is! List) throw const FormatException('Invalid release list');
+    return [
+      for (final release in releases)
+        if (_isSupportedRelease(release))
+          (
+            tag: release['tag_name'] as String,
+            prerelease: release['prerelease'] == true,
+          ),
+    ];
+  }
+
+  static bool _isSupportedRelease(Object? release) {
+    if (release is! Map || release['draft'] != false) return false;
+    final tag = release['tag_name'];
+    if (tag is! String || !tag.startsWith('v')) return false;
+    final version = _versionParts(tag.substring(1));
+    if (version == null || _compare(version, const [3, 0, 5]) < 0) return false;
+    final assets = release['assets'];
+    if (assets is! List) return false;
+    return assets.any(
+      (asset) =>
+          asset is Map &&
+          asset['name'] == 'firmware.bin' &&
+          asset['state'] == 'uploaded' &&
+          asset['browser_download_url'] == downloadUrl(tag),
+    );
+  }
+
   Future<void> openManualUpdate(String baseUrl) async {
     await _channel.invokeMethod<bool>('openFirmwarePage', {
       'url': Uri.parse(baseUrl).resolve('/update').toString(),

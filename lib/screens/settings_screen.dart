@@ -10,8 +10,15 @@ import '../widgets/common.dart';
 enum _Kind { integer, decimal, text, password }
 
 class _Field {
-  const _Field(this.key, this.label, this.kind,
-      {this.min, this.max, this.unit, this.maxLength});
+  const _Field(
+    this.key,
+    this.label,
+    this.kind, {
+    this.min,
+    this.max,
+    this.unit,
+    this.maxLength,
+  });
 
   final String key;
   final String label;
@@ -33,26 +40,78 @@ class _Group {
 /// Ranges follow api-specification.yaml (DeviceSettings).
 const _groups = <_Group>[
   _Group('Antrieb', [
-    _Field('speedSteps', 'Geschwindigkeitsstufen', _Kind.integer, min: 1, max: 20),
-    _Field('minSpeedPercent', 'Minimale Geschwindigkeit (Anteil)', _Kind.decimal,
-        min: 0.1, max: 1.0),
-    _Field('maxSpeedRpm', 'Maximale Drehzahl', _Kind.integer,
-        min: 1000, max: 50000, unit: 'eRPM'),
-    _Field('batteryPowerMax', 'Max. Batteriestrom', _Kind.integer,
-        min: 10, max: 100, unit: 'A'),
-    _Field('speedUpTimeMs', 'Beschleunigungszeit', _Kind.integer,
-        min: 100, max: 10000, unit: 'ms'),
-    _Field('speedDownTimeMs', 'Bremszeit', _Kind.integer,
-        min: 50, max: 5000, unit: 'ms'),
-    _Field('maxTimeOverloadedMs', 'Max. Überlastzeit', _Kind.integer,
-        min: 1000, max: 30000, unit: 'ms'),
-    _Field('standbyDelaySeconds', 'Standby nach', _Kind.integer,
-        min: 10, max: 600, unit: 's'),
+    _Field(
+      'speedSteps',
+      'Geschwindigkeitsstufen',
+      _Kind.integer,
+      min: 1,
+      max: 20,
+    ),
+    _Field(
+      'minSpeedPercent',
+      'Minimale Geschwindigkeit (Anteil)',
+      _Kind.decimal,
+      min: 0.1,
+      max: 1.0,
+    ),
+    _Field(
+      'maxSpeedRpm',
+      'Maximale Drehzahl',
+      _Kind.integer,
+      min: 1000,
+      max: 50000,
+      unit: 'eRPM',
+    ),
+    _Field(
+      'batteryPowerMax',
+      'Max. Batteriestrom',
+      _Kind.integer,
+      min: 10,
+      max: 100,
+      unit: 'A',
+    ),
+    _Field(
+      'speedUpTimeMs',
+      'Beschleunigungszeit',
+      _Kind.integer,
+      min: 100,
+      max: 10000,
+      unit: 'ms',
+    ),
+    _Field(
+      'speedDownTimeMs',
+      'Bremszeit',
+      _Kind.integer,
+      min: 50,
+      max: 5000,
+      unit: 'ms',
+    ),
+    _Field(
+      'maxTimeOverloadedMs',
+      'Max. Überlastzeit',
+      _Kind.integer,
+      min: 1000,
+      max: 30000,
+      unit: 'ms',
+    ),
+    _Field(
+      'standbyDelaySeconds',
+      'Standby nach',
+      _Kind.integer,
+      min: 10,
+      max: 600,
+      unit: 's',
+    ),
   ]),
   _Group('Blockiererkennung', [
     _Field('jamMin', 'Jam-Minimum', _Kind.decimal, min: 0.05, max: 0.5),
-    _Field('jamDetectionThreshold', 'Jam-Schwelle', _Kind.decimal,
-        min: 0.1, max: 1.0),
+    _Field(
+      'jamDetectionThreshold',
+      'Jam-Schwelle',
+      _Kind.decimal,
+      min: 0.1,
+      max: 1.0,
+    ),
   ]),
   _Group('Akku', [
     _Field('cellsInSeries', 'Zellen in Serie', _Kind.integer, min: 1, max: 20),
@@ -60,37 +119,89 @@ const _groups = <_Group>[
   _Group('LED-Leiste', [
     _Field('ledBarNum', 'Anzahl LEDs', _Kind.integer, min: 1, max: 50),
     _Field('ledBarBrightness', 'Helligkeit', _Kind.integer, min: 1, max: 255),
-    _Field('ledBarBrightnessSecond', 'Helligkeit (zweite Stufe)', _Kind.integer,
-        min: 1, max: 255),
-    _Field('ledFrequency', 'PWM-Frequenz', _Kind.integer,
-        min: 100, max: 10000, unit: 'Hz'),
+    _Field(
+      'ledBarBrightnessSecond',
+      'Helligkeit (zweite Stufe)',
+      _Kind.integer,
+      min: 1,
+      max: 255,
+    ),
+    _Field(
+      'ledFrequency',
+      'PWM-Frequenz',
+      _Kind.integer,
+      min: 100,
+      max: 10000,
+      unit: 'Hz',
+    ),
   ]),
   _Group('Gerät-WLAN (Access Point)', [
     _Field('wifiSSID', 'SSID', _Kind.text, maxLength: 31),
     _Field('wifiPassword', 'Passwort', _Kind.password, maxLength: 31),
   ]),
-  _Group('Heimnetz (Station)', [
-    _Field('staSSID', 'SSID (leer = aus)', _Kind.text, maxLength: 31),
-    _Field('staPassword', 'Passwort', _Kind.password, maxLength: 63),
-    _Field('apAutoOffMinutes', 'WLAN automatisch aus nach (0 = nie)',
-        _Kind.integer, min: 0, max: 1440, unit: 'min'),
-  ], switches: [
-    ('apManualOverride', 'Access Point auch mit Heimnetz aktiv lassen'),
-  ]),
-  _Group('System', [
-    _Field('logLevel', 'Log-Level (0 Fehler, 1 Info, 2 Debug)', _Kind.integer,
-        min: 0, max: 2),
-    _Field('standbyBlinkStartMinutes', 'Standby-Blinken ab', _Kind.integer,
-        min: 1, max: 60, unit: 'min'),
-    _Field('standbyBlinkDurationSeconds', 'Standby-Blinken Dauer',
-        _Kind.integer, min: 1, max: 60, unit: 's'),
-    _Field('humidityWarnPercent', 'Feuchte-Warnung ab (0 = aus, sonst 50–95)',
-        _Kind.integer, min: 0, max: 95, unit: '% rF'),
-    _Field('humidityWarnDelaySeconds', 'Feuchte-Warnung Verzögerung',
-        _Kind.integer, min: 60, max: 1800, unit: 's'),
-  ], switches: [
-    ('beeperEnabled', 'Piepser aktiv'),
-  ]),
+  _Group(
+    'Heimnetz (Station)',
+    [
+      _Field('staSSID', 'SSID (leer = aus)', _Kind.text, maxLength: 31),
+      _Field('staPassword', 'Passwort', _Kind.password, maxLength: 63),
+      _Field(
+        'apAutoOffMinutes',
+        'WLAN automatisch aus nach (0 = nie)',
+        _Kind.integer,
+        min: 0,
+        max: 1440,
+        unit: 'min',
+      ),
+    ],
+    switches: [
+      ('apManualOverride', 'Access Point auch mit Heimnetz aktiv lassen'),
+    ],
+  ),
+  _Group(
+    'System',
+    [
+      _Field(
+        'logLevel',
+        'Log-Level (0 Fehler, 1 Info, 2 Debug)',
+        _Kind.integer,
+        min: 0,
+        max: 2,
+      ),
+      _Field(
+        'standbyBlinkStartMinutes',
+        'Standby-Blinken ab',
+        _Kind.integer,
+        min: 1,
+        max: 60,
+        unit: 'min',
+      ),
+      _Field(
+        'standbyBlinkDurationSeconds',
+        'Standby-Blinken Dauer',
+        _Kind.integer,
+        min: 1,
+        max: 60,
+        unit: 's',
+      ),
+      _Field(
+        'humidityWarnPercent',
+        'Feuchte-Warnung ab (0 = aus, sonst 50–95)',
+        _Kind.integer,
+        min: 0,
+        max: 95,
+        unit: '% rF',
+      ),
+      _Field(
+        'humidityWarnDelaySeconds',
+        'Feuchte-Warnung Verzögerung',
+        _Kind.integer,
+        min: 60,
+        max: 1800,
+        unit: 's',
+      ),
+    ],
+    switches: [('beeperEnabled', 'Piepser aktiv')],
+  ),
 ];
 
 class SettingsScreen extends StatefulWidget {
@@ -197,7 +308,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
         i == 0 || i >= _lampLevels ? 0 : int.parse(_lamp[i].text.trim()),
     ];
 
-    final wifiChanged = next['wifiSSID'] != _loaded!['wifiSSID'] ||
+    final wifiChanged =
+        next['wifiSSID'] != _loaded!['wifiSSID'] ||
         next['wifiPassword'] != _loaded!['wifiPassword'];
 
     setState(() => _saving = true);
@@ -230,7 +342,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final c = context.read<DeviceController>();
     final error = await c.restoreDefaultSettings();
     if (!mounted) return;
-    if (error == null && c.settings != null) setState(() => _adopt(c.settings!));
+    if (error == null && c.settings != null) {
+      setState(() => _adopt(c.settings!));
+    }
     reportResult(context, error, 'Werkseinstellungen wiederhergestellt');
   }
 
@@ -275,7 +389,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: c.isConnected
-              ? FilledButton(onPressed: _reload, child: const Text('Einstellungen laden'))
+              ? FilledButton(
+                  onPressed: _reload,
+                  child: const Text('Einstellungen laden'),
+                )
               : const Text('Verbinden, um Einstellungen zu bearbeiten.'),
         ),
       );
@@ -289,32 +406,36 @@ class _SettingsScreenState extends State<SettingsScreen> {
           for (final g in _groups) ..._buildGroup(g),
           _buildLamp(),
           const SizedBox(height: 16),
-          Row(children: [
-            Expanded(
-              child: FilledButton.icon(
-                icon: _saving
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2))
-                    : const Icon(Icons.save),
-                label: const Text('Auf Gerät speichern'),
-                onPressed: c.isConnected && !_saving ? _save : null,
+          Row(
+            children: [
+              Expanded(
+                child: FilledButton.icon(
+                  icon: _saving
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.save),
+                  label: const Text('Auf Gerät speichern'),
+                  onPressed: c.isConnected && !_saving ? _save : null,
+                ),
               ),
-            ),
-            const SizedBox(width: 8),
-            IconButton.outlined(
-              tooltip: 'Vom Gerät neu laden',
-              onPressed: c.isConnected && !_reloading ? _reload : null,
-              icon: const Icon(Icons.refresh),
-            ),
-          ]),
+              const SizedBox(width: 8),
+              IconButton.outlined(
+                tooltip: 'Vom Gerät neu laden',
+                onPressed: c.isConnected && !_reloading ? _reload : null,
+                icon: const Icon(Icons.refresh),
+              ),
+            ],
+          ),
           const SizedBox(height: 8),
           TextButton.icon(
             icon: const Icon(Icons.restore),
             label: const Text('Werkseinstellungen'),
             style: TextButton.styleFrom(
-                foregroundColor: Theme.of(context).colorScheme.error),
+              foregroundColor: Theme.of(context).colorScheme.error,
+            ),
             onPressed: c.isConnected ? _restoreDefaults : null,
           ),
         ],
@@ -329,79 +450,119 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return [
       SectionCard(
         title: g.title,
-        child: Column(children: [
-          for (final f in fields)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: TextFormField(
-                controller: _controllers[f.key],
-                obscureText: f.kind == _Kind.password,
-                keyboardType: f.kind == _Kind.integer
-                    ? TextInputType.number
-                    : f.kind == _Kind.decimal
+        child: Column(
+          children: [
+            for (final f in fields)
+              if (f.key == 'ledBarBrightness' ||
+                  f.key == 'ledBarBrightnessSecond')
+                _buildLedBarSlider(f)
+              else
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: TextFormField(
+                    controller: _controllers[f.key],
+                    obscureText: f.kind == _Kind.password,
+                    keyboardType: f.kind == _Kind.integer
+                        ? TextInputType.number
+                        : f.kind == _Kind.decimal
                         ? const TextInputType.numberWithOptions(decimal: true)
                         : TextInputType.text,
-                inputFormatters: [
-                  if (f.kind == _Kind.integer)
-                    FilteringTextInputFormatter.allow(RegExp(r'[0-9]')),
-                ],
-                decoration: InputDecoration(
-                  labelText: f.label,
-                  suffixText: f.unit,
-                  helperText: f.min != null && f.max != null
-                      ? '${_n(f.min!)} – ${_n(f.max!)}'
-                      : null,
-                  border: const OutlineInputBorder(),
+                    inputFormatters: [
+                      if (f.kind == _Kind.integer)
+                        FilteringTextInputFormatter.allow(RegExp(r'[0-9]')),
+                    ],
+                    decoration: InputDecoration(
+                      labelText: f.label,
+                      suffixText: f.unit,
+                      helperText: f.min != null && f.max != null
+                          ? '${_n(f.min!)} – ${_n(f.max!)}'
+                          : null,
+                      border: const OutlineInputBorder(),
+                    ),
+                    validator: (v) => _validate(f, v),
+                  ),
                 ),
-                validator: (v) => _validate(f, v),
+            for (final (key, label) in switches)
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(label),
+                value: _switches[key] ?? false,
+                onChanged: (v) => setState(() => _switches[key] = v),
               ),
-            ),
-          for (final (key, label) in switches)
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(label),
-              value: _switches[key] ?? false,
-              onChanged: (v) => setState(() => _switches[key] = v),
-            ),
-        ]),
+          ],
+        ),
       ),
       const SizedBox(height: 12),
     ];
   }
 
+  Widget _buildLedBarSlider(_Field field) {
+    final controller = _controllers[field.key]!;
+    final limit = field.key == 'ledBarBrightness' ? 50 : 25;
+    final raw = int.tryParse(controller.text) ?? 1;
+    final percent = (raw * 100 / limit).round().clamp(0, 100);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('${field.label}: $percent %'),
+        Slider(
+          value: percent.toDouble(),
+          min: 0,
+          max: 100,
+          divisions: 100,
+          label: '$percent %',
+          onChanged: (value) => setState(() {
+            controller.text = (value * limit / 100)
+                .round()
+                .clamp(1, limit)
+                .toString();
+          }),
+        ),
+        if (raw > limit)
+          Text(
+            'Der vorhandene Wert $raw liegt über dem Reglerbereich und '
+            'bleibt erhalten, bis der Regler verändert wird.',
+          ),
+      ],
+    );
+  }
+
   Widget _buildLamp() {
     return SectionCard(
       title: 'Lampe',
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('Stufen inkl. „Aus": $_lampLevels'),
-        Slider(
-          value: _lampLevels.toDouble(),
-          min: 2,
-          max: 10,
-          divisions: 8,
-          label: '$_lampLevels',
-          onChanged: (v) => setState(() => _lampLevels = v.round()),
-        ),
-        for (var i = 1; i < _lampLevels; i++)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: TextFormField(
-              controller: _lamp[i],
-              keyboardType: TextInputType.number,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              decoration: InputDecoration(
-                labelText: 'Helligkeit Stufe $i',
-                helperText: '0 – 255',
-                border: const OutlineInputBorder(),
-              ),
-              validator: (v) {
-                final n = int.tryParse((v ?? '').trim());
-                if (n == null || n < 0 || n > 255) return '0 – 255';
-                return null;
-              },
-            ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Stufen inkl. „Aus": $_lampLevels'),
+          Slider(
+            value: _lampLevels.toDouble(),
+            min: 2,
+            max: 10,
+            divisions: 8,
+            label: '$_lampLevels',
+            onChanged: (v) => setState(() => _lampLevels = v.round()),
           ),
-      ]),
+          for (var i = 1; i < _lampLevels; i++)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: TextFormField(
+                controller: _lamp[i],
+                keyboardType: TextInputType.number,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                decoration: InputDecoration(
+                  labelText: 'Helligkeit Stufe $i',
+                  helperText: '0 – 255',
+                  border: const OutlineInputBorder(),
+                ),
+                validator: (v) {
+                  final n = int.tryParse((v ?? '').trim());
+                  if (n == null || n < 0 || n > 255) return '0 – 255';
+                  return null;
+                },
+              ),
+            ),
+        ],
+      ),
     );
   }
 }

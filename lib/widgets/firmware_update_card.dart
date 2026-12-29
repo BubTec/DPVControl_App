@@ -18,6 +18,49 @@ class _FirmwareUpdateCardState extends State<FirmwareUpdateCard> {
   final _service = FirmwareUpdateService();
   ({String baseUrl, String version, String tag})? _available;
   bool _checking = false;
+  List<({String tag, bool prerelease})> _releases = [];
+  String? _selectedTag;
+  String? _releasesBaseUrl;
+  String? _releasesVersion;
+
+  Future<void> _loadReleases(DeviceController device, String version) async {
+    final baseUrl = device.baseUrl;
+    setState(() {
+      _checking = true;
+      _releases = [];
+      _selectedTag = null;
+    });
+    try {
+      final releases = await _service.recentReleases();
+      if (!mounted ||
+          !device.isConnected ||
+          device.baseUrl != baseUrl ||
+          device.version?.version != version) {
+        return;
+      }
+      setState(() {
+        _releases = releases;
+        _releasesBaseUrl = baseUrl;
+        _releasesVersion = version;
+      });
+      if (releases.isEmpty) {
+        showSnack(context, 'Keine unterstützten Releases gefunden.');
+      }
+    } on PlatformException catch (error) {
+      if (mounted) {
+        reportResult(
+          context,
+          error.message ?? 'Firmware-Suche fehlgeschlagen.',
+        );
+      }
+    } on FormatException {
+      if (mounted) {
+        reportResult(context, 'GitHub hat ungültige Release-Daten geliefert.');
+      }
+    } finally {
+      if (mounted) setState(() => _checking = false);
+    }
+  }
 
   Future<void> _check(DeviceController device, String version) async {
     final baseUrl = device.baseUrl;
@@ -65,7 +108,8 @@ class _FirmwareUpdateCardState extends State<FirmwareUpdateCard> {
       title: 'Firmware ${update.tag} installieren?',
       message:
           'Der Controller lädt die Firmware über sein Heim-WLAN und '
-          'startet neu. Motor gestoppt lassen und den Controller eingeschaltet lassen.',
+          'startet neu. Ältere Versionen sind möglicherweise nicht mit den aktuellen '
+          'Einstellungen kompatibel. Motor gestoppt und Controller eingeschaltet lassen.',
       action: 'Installieren',
     );
     if (!confirmed || !mounted) return;
@@ -156,6 +200,47 @@ class _FirmwareUpdateCardState extends State<FirmwareUpdateCard> {
                 ),
               if (available && device.status.motorOn)
                 const Text('Motor zuerst stoppen.'),
+              OutlinedButton(
+                onPressed: device.isConnected && !_checking
+                    ? () => _loadReleases(device, version)
+                    : null,
+                child: const Text('Andere Firmware-Versionen laden'),
+              ),
+              if (_releases.isNotEmpty &&
+                  _releasesBaseUrl == device.baseUrl &&
+                  _releasesVersion == version) ...[
+                DropdownButtonFormField<String>(
+                  initialValue: _selectedTag,
+                  decoration: const InputDecoration(
+                    labelText: 'Firmware-Version',
+                  ),
+                  items: [
+                    for (final release in _releases)
+                      DropdownMenuItem(
+                        value: release.tag,
+                        child: Text(
+                          '${release.tag}${release.prerelease ? ' (Vorabversion)' : ''}',
+                        ),
+                      ),
+                  ],
+                  onChanged: (value) => setState(() => _selectedTag = value),
+                ),
+                FilledButton(
+                  onPressed:
+                      device.isConnected &&
+                          !device.status.motorOn &&
+                          !_checking &&
+                          _selectedTag != null
+                      ? () => _install(device, (
+                          baseUrl: device.baseUrl,
+                          version: version,
+                          tag: _selectedTag!,
+                        ))
+                      : null,
+                  child: const Text('Ausgewählte Firmware installieren'),
+                ),
+                if (device.status.motorOn) const Text('Motor zuerst stoppen.'),
+              ],
             ] else if (device.isConnected && version != null)
               const Text(
                 'Für diese Version die manuelle Update-Seite verwenden.',
