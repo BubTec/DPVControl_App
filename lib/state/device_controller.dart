@@ -547,6 +547,14 @@ class DeviceController extends ChangeNotifier {
       await _client.updateFirmware(url, expectedBaseUrl: expectedBaseUrl);
       _version = null;
       _phase = ConnectionPhase.disconnected;
+    } on DpvApiException catch (e) {
+      // Without an HTTP reply the controller may have restarted (with the new
+      // or the previous firmware), so reconnect and read its version again.
+      if (e.statusCode == null) {
+        _version = null;
+        _phase = ConnectionPhase.disconnected;
+      }
+      rethrow;
     } finally {
       _updatingFirmware = false;
       _notify();

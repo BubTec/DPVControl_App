@@ -74,6 +74,50 @@ void main() {
     },
   );
 
+  test('a lost update reply makes the app read the version again', () async {
+    var version = '3.0.9';
+    final client = DpvClient(
+      httpClient: MockClient((request) async {
+        switch (request.url.path) {
+          case '/api/status':
+            return http.Response('{"status":"ok","motor":false}', 200);
+          case '/api/version':
+            return http.Response('{"version":"$version"}', 200);
+          case '/api/settings':
+            return http.Response('{}', 200);
+          case '/api/data':
+            return http.Response('[]', 200);
+          case '/api/firmware/update':
+            // The controller restarts before its reply arrives.
+            version = '3.0.10';
+            throw http.ClientException('Connection reset by peer');
+        }
+        throw StateError('Unexpected request ${request.url.path}');
+      }),
+    );
+    final device = DeviceController(client: client, autoStart: false);
+    addTearDown(device.dispose);
+    await device.connect();
+    device.setPaused(true);
+    await pumpEventQueue();
+    expect(device.version?.version, '3.0.9');
+
+    await expectLater(
+      device.updateFirmware(
+        releaseUrl,
+        expectedBaseUrl: client.baseUrl,
+        expectedVersion: '3.0.9',
+      ),
+      throwsA(isA<DpvApiException>()),
+    );
+    expect(device.version, isNull);
+    expect(device.isConnected, isFalse);
+
+    await device.connect();
+    await pumpEventQueue();
+    expect(device.version?.version, '3.0.10');
+  });
+
   testWidgets(
     'firmware update posts only after confirmation and offers manual fallback on 404',
     (tester) async {

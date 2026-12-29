@@ -88,6 +88,14 @@ class _FirmwareUpdateCardState extends State<FirmwareUpdateCard> {
           'Diese Firmware unterstützt kein automatisches '
           'Update. Öffne die manuelle Update-Seite.',
         );
+      } else if (error.statusCode == null) {
+        setState(() => _available = null);
+        reportResult(
+          context,
+          'Keine Antwort vom Controller (${error.message}). '
+          'Er startet eventuell neu; die installierte Version wird nach '
+          'dem Verbinden erneut geprüft.',
+        );
       } else {
         reportResult(context, error.message);
       }
