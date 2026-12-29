@@ -58,8 +58,11 @@ class DeviceController extends ChangeNotifier {
   int _missedPolls = 0;
   int _liveSeq = 0;
   bool _joining = false;
+  int _connectionAttempt = 0;
   bool _updatingFirmware = false;
   bool _joinTriedThisOutage = false;
+  DateTime? _nextAutoJoinScan;
+  String? _autoJoinScanError;
   String _wifiSsid = '';
   String _wifiPassword = '';
   bool _wifiConfigured = false;
@@ -158,7 +161,7 @@ class DeviceController extends ChangeNotifier {
     _wifiPassword = prefs.getString(_prefsPasswordKey) ?? '';
     _wifiConfigured = prefs.getBool(_prefsWifiConfiguredKey) ?? false;
     _autoJoin = prefs.getBool(_prefsAutoJoinKey) ?? true;
-    await connect();
+    await connect(automatic: true);
   }
 
   Future<void> setBaseUrl(String url) async {
@@ -206,6 +209,8 @@ class DeviceController extends ChangeNotifier {
     _wifiConfigured = _wifiSsid.isNotEmpty;
     _wifiSetupRequested = false;
     _joinTriedThisOutage = false;
+    _nextAutoJoinScan = null;
+    _autoJoinScanError = null;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_prefsSsidKey, _wifiSsid);
     await prefs.setString(_prefsPasswordKey, _wifiPassword);
@@ -260,10 +265,11 @@ class DeviceController extends ChangeNotifier {
     }
   }
 
-  /// [join]: allow joining the device WiFi (only for user-triggered attempts,
-  /// the background retry must not pop up system dialogs).
-  Future<void> connect({bool join = true}) async {
+  /// Automatic attempts only ask Android to join a network visible in a scan.
+  /// Manual attempts may still try networks that a scan cannot discover.
+  Future<void> connect({bool join = true, bool automatic = false}) async {
     if (_updatingFirmware) return;
+    final attempt = ++_connectionAttempt;
     _timer?.cancel();
     _phase = ConnectionPhase.connecting;
     _version = null;
@@ -307,11 +313,43 @@ class DeviceController extends ChangeNotifier {
       _log('Device ${_client.baseUrl} not reachable: ${e.message}');
       var recovered = false;
       if (join && _autoJoin && _isApAddress) {
-        _joinTriedThisOutage = true;
         if (!_wifiConfigured) {
+          _joinTriedThisOutage = true;
           _wifiSetupRequested = true;
           _wifiSetupHint = null;
         } else {
+          if (automatic && defaultTargetPlatform == TargetPlatform.android) {
+            final ssid = _wifiSsid;
+            final nextScan = _nextAutoJoinScan;
+            if (nextScan != null && DateTime.now().isBefore(nextScan)) {
+              _lastError = _autoJoinScanError;
+              _phase = ConnectionPhase.disconnected;
+              _notify();
+              _schedule();
+              return;
+            }
+            final networks = await scanWifi();
+            if (_disposed ||
+                attempt != _connectionAttempt ||
+                _wifiSsid != ssid ||
+                !_autoJoin) {
+              return;
+            }
+            if (networks == null || !networks.any((n) => n.ssid == ssid)) {
+              _lastError = networks == null
+                  ? 'WLAN-Suche nicht möglich. Verbindung bei Bedarf manuell starten.'
+                  : 'WLAN $ssid nicht gefunden. Verbindung bei Bedarf manuell starten.';
+              _autoJoinScanError = _lastError;
+              _nextAutoJoinScan = DateTime.now().add(const Duration(seconds: 30));
+              _phase = ConnectionPhase.disconnected;
+              _notify();
+              _schedule();
+              return;
+            }
+          }
+          _nextAutoJoinScan = null;
+          _autoJoinScanError = null;
+          _joinTriedThisOutage = true;
           _joining = true;
           _notify();
           final joined = await _joinWifi();
@@ -395,7 +433,7 @@ class DeviceController extends ChangeNotifier {
         await _pollStatus();
       } else {
         // One automatic WiFi re-join per outage; afterwards plain retries only.
-        await connect(join: !_joinTriedThisOutage);
+        await connect(join: !_joinTriedThisOutage, automatic: true);
         return;
       }
     } finally {

@@ -21,6 +21,7 @@ import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
     private var joinCallback: ConnectivityManager.NetworkCallback? = null
+    private var pendingJoin: MethodChannel.Result? = null
     private var joinedNetwork: Network? = null
     private var joinedSsid: String? = null
 
@@ -140,13 +141,17 @@ class MainActivity : FlutterActivity() {
         getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
 
     private fun releaseJoin(cm: ConnectivityManager) {
-        joinCallback?.let {
+        val callback = joinCallback
+        joinCallback = null
+        callback?.let {
             try {
                 cm.unregisterNetworkCallback(it)
             } catch (_: IllegalArgumentException) {
             }
         }
-        joinCallback = null
+        val pending = pendingJoin
+        pendingJoin = null
+        pending?.success(false)
         joinedNetwork = null
         joinedSsid = null
     }
@@ -198,40 +203,44 @@ class MainActivity : FlutterActivity() {
             .setNetworkSpecifier(spec.build())
             .build()
 
-        var replied = false
         val callback = object : ConnectivityManager.NetworkCallback() {
             override fun onAvailable(network: Network) {
-                joinedNetwork = network
-                joinedSsid = ssid
-                cm.bindProcessToNetwork(network)
-                if (!replied) {
-                    replied = true
-                    runOnUiThread { result.success(true) }
+                runOnUiThread {
+                    if (joinCallback !== this) return@runOnUiThread
+                    joinedNetwork = network
+                    joinedSsid = ssid
+                    cm.bindProcessToNetwork(network)
+                    val pending = pendingJoin
+                    pendingJoin = null
+                    pending?.success(true)
                 }
             }
 
             override fun onUnavailable() {
-                if (!replied) {
-                    replied = true
-                    runOnUiThread { result.success(false) }
+                runOnUiThread {
+                    if (joinCallback === this) releaseJoin(cm)
                 }
             }
 
             override fun onLost(network: Network) {
-                if (network == joinedNetwork) {
-                    joinedNetwork = null
-                    joinedSsid = null
-                    cm.bindProcessToNetwork(null)
+                runOnUiThread {
+                    if (joinCallback === this && network == joinedNetwork) {
+                        joinedNetwork = null
+                        joinedSsid = null
+                        cm.bindProcessToNetwork(null)
+                    }
                 }
             }
         }
         joinCallback = callback
+        pendingJoin = result
         try {
-            cm.requestNetwork(request, callback, 45000)
+            cm.requestNetwork(request, callback, 15000)
+            Handler(Looper.getMainLooper()).postDelayed({
+                if (joinCallback === callback && pendingJoin != null) releaseJoin(cm)
+            }, 15000)
         } catch (e: SecurityException) {
-            replied = true
             releaseJoin(cm)
-            result.success(false)
         }
     }
 

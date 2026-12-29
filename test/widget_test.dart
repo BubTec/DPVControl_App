@@ -1,12 +1,52 @@
 import 'package:dpvcontrol_app/api/dpv_client.dart';
 import 'package:dpvcontrol_app/main.dart';
 import 'package:dpvcontrol_app/state/device_controller.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  testWidgets('navigation stays usable when automatic WiFi search fails',
+      (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    SharedPreferences.setMockInitialValues({
+      'wifi_ssid': 'DPVControl',
+      'wifi_password': 'test-password',
+      'wifi_configured': true,
+      'wifi_auto_join': true,
+    });
+    final calls = <String>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        const MethodChannel('dpvcontrol/network'), (call) async {
+      calls.add(call.method);
+      if (call.method == 'scanWifi') return <String>[];
+      return null;
+    });
+    final controller = DeviceController(
+      client: DpvClient(
+          httpClient: MockClient((_) async => http.Response('', 503))),
+      autoStart: false,
+    );
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(DpvControlApp(controller: controller));
+    await controller.start();
+    controller.setPaused(true);
+    await tester.pump();
+
+    expect(find.textContaining('WLAN DPVControl nicht gefunden'), findsOneWidget);
+    expect(calls, isNot(contains('joinWifi')));
+    await tester.tap(find.text('Info').last);
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
+        5);
+    await tester.pump(const Duration(seconds: 1));
+  });
+
   testWidgets('wifi setup dialog renders fields and found networks', (tester) async {
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
         const MethodChannel('dpvcontrol/network'), (call) async {
