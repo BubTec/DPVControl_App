@@ -91,7 +91,7 @@ flutter build apk --release   # build/app/outputs/flutter-apk/app-release.apk
 flutter run                   # Gerät per USB
 ```
 
-Für die Entwicklung ist Flutter 3.38.1 oder neuer erforderlich. Unter Windows
+Für die Entwicklung wird Flutter 3.50.4 oder neuer empfohlen. Unter Windows
 muss der Entwicklermodus aktiv sein (Symlinks für Plugins).
 
 ## Aufbau
