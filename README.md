@@ -94,6 +94,21 @@ flutter run                   # Gerät per USB
 Für die Entwicklung wird Flutter 3.50.4 oder neuer empfohlen. Unter Windows
 muss der Entwicklermodus aktiv sein (Symlinks für Plugins).
 
+Die schreibgeschützten Integrationstests laufen auf einem angeschlossenen
+Android-Gerät oder Emulator gegen einen ausdrücklich angegebenen Controller
+oder Scooter-Emulator:
+
+```sh
+flutter test integration_test/device_read_only_test.dart \
+  --dart-define=DPV_TEST_URL='http://<host>:<port>'
+```
+
+Die Tests lesen Status, Version, Einstellungen, Daten und Sessions; sie senden
+keine Steuerbefehle und ändern keine Geräteeinstellungen. Ohne `DPV_TEST_URL`
+werden sie übersprungen. Flutter installiert dafür einen Test-Build der App und
+deinstalliert ihn standardmäßig nach dem Test; verwende deshalb ein Testgerät
+oder einen Emulator und sichere gegebenenfalls zuvor lokale App-Daten.
+
 ## Aufbau
 
 ```
