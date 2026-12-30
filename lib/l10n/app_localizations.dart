@@ -728,13 +728,13 @@ abstract class AppLocalizations {
   /// No description provided for @maxInputCurrent.
   ///
   /// In de, this message translates to:
-  /// **'Max. Eingangsstrom'**
+  /// **'Max. Eingangsstrom (im Diagramm)'**
   String get maxInputCurrent;
 
   /// No description provided for @maxMotorTemperature.
   ///
   /// In de, this message translates to:
-  /// **'Max. Motortemperatur'**
+  /// **'Max. Motortemperatur (im Diagramm)'**
   String get maxMotorTemperature;
 
   /// No description provided for @rebootTitle.

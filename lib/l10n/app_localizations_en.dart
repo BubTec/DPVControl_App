@@ -367,10 +367,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get batteryStartEnd => 'Battery start → end';
 
   @override
-  String get maxInputCurrent => 'Max. input current';
+  String get maxInputCurrent => 'Max. input current (in chart)';
 
   @override
-  String get maxMotorTemperature => 'Max. motor temperature';
+  String get maxMotorTemperature => 'Max. motor temperature (in chart)';
 
   @override
   String get rebootTitle => 'Restart device?';
