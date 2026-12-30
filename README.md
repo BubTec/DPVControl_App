@@ -8,6 +8,18 @@ The app's user interface is available in German and English. The language can be
 switched under **Setup**; until then the app follows the device language (German,
 otherwise English). Button and menu labels in this document are the English ones.
 
+## Screenshots
+
+Taken on an Android 15 emulator with simulated controller data.
+
+| Status | Remote | Data |
+|:---:|:---:|:---:|
+| <img src="docs/images/status.png" width="260" alt="Status screen"> | <img src="docs/images/remote.png" width="260" alt="Remote screen"> | <img src="docs/images/data.png" width="260" alt="Data screen"> |
+
+| Sessions | Session details | Setup |
+|:---:|:---:|:---:|
+| <img src="docs/images/sessions.png" width="260" alt="Sessions screen"> | <img src="docs/images/session-detail.png" width="260" alt="Session details screen"> | <img src="docs/images/setup.png" width="260" alt="Setup screen"> |
+
 ## Features
 
 - **Status**: battery, voltage/current, motor speed, temperatures, water sensors, leak/humidity warnings, device storage
