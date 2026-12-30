@@ -1,6 +1,6 @@
 # DPVControl App
 
-[![Branch](https://img.shields.io/badge/Branch-main-blue)](https://github.com/BubTec/DPVControl_App/tree/main) [![Last commit](https://img.shields.io/github/last-commit/BubTec/DPVControl_App)](https://github.com/BubTec/DPVControl_App/commits/main) [![Issues](https://img.shields.io/github/issues/BubTec/DPVControl_App)](https://github.com/BubTec/DPVControl_App/issues) [![Pull requests](https://img.shields.io/github/issues-pr/BubTec/DPVControl_App)](https://github.com/BubTec/DPVControl_App/pulls) [![CI](https://github.com/BubTec/DPVControl_App/actions/workflows/ci.yml/badge.svg)](https://github.com/BubTec/DPVControl_App/actions/workflows/ci.yml)
+[![Branch](https://img.shields.io/badge/Branch-main-blue)](https://github.com/BubTec/DPVControl_App/tree/main) [![Last commit](https://img.shields.io/github/last-commit/BubTec/DPVControl_App)](https://github.com/BubTec/DPVControl_App/commits/main) [![Issues](https://img.shields.io/github/issues/BubTec/DPVControl_App)](https://github.com/BubTec/DPVControl_App/issues) [![Pull requests](https://img.shields.io/github/issues-pr/BubTec/DPVControl_App)](https://github.com/BubTec/DPVControl_App/pulls) [![CI](https://github.com/BubTec/DPVControl_App/actions/workflows/ci.yml/badge.svg)](https://github.com/BubTec/DPVControl_App/actions/workflows/ci.yml) [![License](https://img.shields.io/github/license/BubTec/DPVControl_App)](LICENSE)
 
 Android app (Flutter) for remote control and monitoring of the DPVControl
 controller (Diver Propulsion Vehicle). The app uses the device's REST API
