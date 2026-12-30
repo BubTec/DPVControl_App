@@ -226,6 +226,7 @@
   "saveToDevice": "Save to device",
   "reloadFromDevice": "Reload from device",
   "factorySettings": "Factory settings",
+  "ledBarZeroNote": "At 0 %, the visual leak and humidity warnings are off.",
   "sliderOutOfRange": "The current value {value} is above the slider range and is kept until the slider is moved.",
   "lampLevels": "Levels including “Off”: {count}",
   "lampBrightness": "Brightness level {level}",

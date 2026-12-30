@@ -417,6 +417,7 @@
   "saveToDevice": "Auf Gerät speichern",
   "reloadFromDevice": "Vom Gerät neu laden",
   "factorySettings": "Werkseinstellungen",
+  "ledBarZeroNote": "Bei 0 % sind die optischen Leck- und Feuchtewarnungen aus.",
   "sliderOutOfRange": "Der vorhandene Wert {value} liegt über dem Reglerbereich und bleibt erhalten, bis der Regler verändert wird.",
   "@sliderOutOfRange": {
     "placeholders": {

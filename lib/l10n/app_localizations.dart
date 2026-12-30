@@ -1451,6 +1451,12 @@ abstract class AppLocalizations {
   /// **'Werkseinstellungen'**
   String get factorySettings;
 
+  /// No description provided for @ledBarZeroNote.
+  ///
+  /// In de, this message translates to:
+  /// **'Bei 0 % sind die optischen Leck- und Feuchtewarnungen aus.'**
+  String get ledBarZeroNote;
+
   /// No description provided for @sliderOutOfRange.
   ///
   /// In de, this message translates to:

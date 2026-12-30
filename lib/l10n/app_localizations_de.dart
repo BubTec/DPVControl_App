@@ -769,6 +769,10 @@ class AppLocalizationsDe extends AppLocalizations {
   String get factorySettings => 'Werkseinstellungen';
 
   @override
+  String get ledBarZeroNote =>
+      'Bei 0 % sind die optischen Leck- und Feuchtewarnungen aus.';
+
+  @override
   String sliderOutOfRange(Object value) {
     return 'Der vorhandene Wert $value liegt über dem Reglerbereich und bleibt erhalten, bis der Regler verändert wird.';
   }

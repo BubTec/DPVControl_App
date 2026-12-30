@@ -763,6 +763,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get factorySettings => 'Factory settings';
 
   @override
+  String get ledBarZeroNote =>
+      'At 0 %, the visual leak and humidity warnings are off.';
+
+  @override
   String sliderOutOfRange(Object value) {
     return 'The current value $value is above the slider range and is kept until the slider is moved.';
   }

@@ -121,12 +121,12 @@ final _groups = <_Group>[
   ]),
   _Group((l) => l.groupLedBar, [
     _Field('ledBarNum', (l) => l.ledCount, _Kind.integer, min: 1, max: 50),
-    _Field('ledBarBrightness', (l) => l.brightness, _Kind.integer, min: 1, max: 255),
+    _Field('ledBarBrightness', (l) => l.brightness, _Kind.integer, min: 0, max: 255),
     _Field(
       'ledBarBrightnessSecond',
       (l) => l.brightnessSecond,
       _Kind.integer,
-      min: 1,
+      min: 0,
       max: 255,
     ),
     _Field(
@@ -540,12 +540,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
           divisions: 100,
           label: '$percent %',
           onChanged: (value) => setState(() {
-            controller.text = (value * limit / 100)
-                .round()
-                .clamp(1, limit)
-                .toString();
+            controller.text = (value * limit / 100).round().toString();
           }),
         ),
+        if (field.key == 'ledBarBrightness')
+          Text(
+            context.l10n.ledBarZeroNote,
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
         if (raw > limit)
           Text(context.l10n.sliderOutOfRange(raw)),
       ],
