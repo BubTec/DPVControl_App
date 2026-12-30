@@ -75,6 +75,13 @@ void main() {
     expect(FirmwareUpdateService.supportsAutomaticUpdate('unknown'), isFalse);
   });
 
+  test('the motor keepalive is only sent to firmware that knows it', () {
+    expect(FirmwareUpdateService.needsMotorKeepAlive('2.0.27'), isFalse);
+    expect(FirmwareUpdateService.needsMotorKeepAlive('3.0.10'), isFalse);
+    expect(FirmwareUpdateService.needsMotorKeepAlive('3.0.11'), isTrue);
+    expect(FirmwareUpdateService.needsMotorKeepAlive('unknown'), isTrue);
+  });
+
   test(
     'the queued firmware update never goes to a different controller',
     () async {

@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../api/dpv_client.dart';
+import '../api/firmware_update_service.dart';
 import '../models/dpv_settings.dart';
 import '../models/dpv_status.dart';
 import '../l10n/l10n.dart';
@@ -44,6 +45,9 @@ class DeviceController extends ChangeNotifier {
   static const _retryInterval = Duration(seconds: 3);
   static const _maxMissedPolls = 3;
 
+  /// Short enough to repeat a lost keepalive before the device stops the motor.
+  static const _drivingTimeout = Duration(seconds: 2);
+
   final DpvClient _client;
   final ListQueue<DpvDataPoint> _live = ListQueue();
 
@@ -58,6 +62,9 @@ class DeviceController extends ChangeNotifier {
   bool _paused = false;
   bool _disposed = false;
   int _missedPolls = 0;
+
+  /// The motor was started or changed here, so every poll sends a keepalive.
+  bool _drivesMotor = false;
   int _liveSeq = 0;
   bool _joining = false;
   int _connectionAttempt = 0;
@@ -277,6 +284,7 @@ class DeviceController extends ChangeNotifier {
     _version = null;
     _lastError = null;
     _missedPolls = 0;
+    _drivesMotor = false;
     _notify();
 
     if (_homeUrl.isNotEmpty) {
@@ -444,9 +452,28 @@ class DeviceController extends ChangeNotifier {
     _schedule();
   }
 
-  Future<void> _pollStatus() async {
+  /// Sent with the polls on purpose: when they end (app in the background,
+  /// connection lost), the device stops the motor.
+  Future<void> _keepMotorAlive() async {
+    final version = _version?.version;
+    if (version != null && !FirmwareUpdateService.needsMotorKeepAlive(version)) {
+      return;
+    }
     try {
-      _status = await _client.getStatus();
+      if (!await _client.keepMotorAlive(timeout: _drivingTimeout)) {
+        _drivesMotor = false;
+      }
+    } on DpvApiException catch (e) {
+      _log('Motor keepalive failed: ${e.message}');
+    }
+  }
+
+  Future<void> _pollStatus() async {
+    if (_drivesMotor) await _keepMotorAlive();
+    try {
+      _status = _drivesMotor
+          ? await _client.getStatus(timeout: _drivingTimeout)
+          : await _client.getStatus();
       unawaited(_rememberHomeAddress(_status));
       _missedPolls = 0;
       _lastError = null;
@@ -515,10 +542,21 @@ class DeviceController extends ChangeNotifier {
     }
   }
 
-  Future<String?> setMotorSpeed(int percent) =>
-      run(() => _client.setMotorSpeed(percent));
+  Future<String?> setMotorSpeed(int percent) {
+    _drivesMotor = true;
+    return run(() => _client.setMotorSpeed(percent));
+  }
 
-  Future<String?> stopMotor() => run(_client.stopMotor);
+  Future<String?> stepMotor({required bool up}) {
+    _drivesMotor = true;
+    return run(() => _client.stepMotor(up: up));
+  }
+
+  Future<String?> stopMotor() {
+    // Without keepalive the device stops the motor even if this request fails.
+    _drivesMotor = false;
+    return run(_client.stopMotor);
+  }
 
   Future<String?> setLampLevel(int level) =>
       run(() => _client.setLampLevel(level));

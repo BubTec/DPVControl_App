@@ -98,8 +98,7 @@ class _RemoteScreenState extends State<RemoteScreen> {
                   icon: const Icon(Icons.remove),
                   label: Text(context.l10n.slower),
                   onPressed: enabled && s.motorOn
-                      ? () => _command(() =>
-                          c.run(() => c.client.stepMotor(up: false)))
+                      ? () => _command(() => c.stepMotor(up: false))
                       : null,
                 ),
               ),
@@ -109,8 +108,7 @@ class _RemoteScreenState extends State<RemoteScreen> {
                   icon: const Icon(Icons.add),
                   label: Text(context.l10n.faster),
                   onPressed: enabled && s.motorOn
-                      ? () => _command(
-                          () => c.run(() => c.client.stepMotor(up: true)))
+                      ? () => _command(() => c.stepMotor(up: true))
                       : null,
                 ),
               ),

@@ -25,7 +25,9 @@ Taken on an Android 15 emulator with simulated controller data.
 ## Features
 
 - **Status**: battery, voltage/current, motor speed, temperatures, water sensors, leak/humidity warnings, device storage
-- **Remote**: start/stop the motor, set speed (%), faster/slower, lamp levels, beeper, large stop button
+- **Remote**: start/stop the motor, set speed (%), faster/slower, lamp levels, beeper, large stop button.
+  With firmware 3.0.11 or newer, the motor stops after about 5 seconds when the app loses the
+  connection or is in the background (e.g. phone locked)
 - **Data**: live charts (voltage, state of charge, current, eRPM, duty, temperatures)
 - **Sessions**: list the sessions stored on the device, view charts, share CSV files, delete all
 - **Setup**: edit all device settings (values are checked against the API limits), factory reset,

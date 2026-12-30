@@ -287,8 +287,9 @@ class DpvClient {
     return json;
   }
 
-  Future<DpvStatus> getStatus() async {
-    final json = await _get('/api/status', timeout: const Duration(seconds: 4));
+  Future<DpvStatus> getStatus(
+      {Duration timeout = const Duration(seconds: 4)}) async {
+    final json = await _get('/api/status', timeout: timeout);
     if (json is! Map<String, dynamic>) {
       throw DpvApiException(l10n.notDpvDevice);
     }
@@ -329,6 +330,15 @@ class DpvClient {
 
   Future<void> stopMotor() =>
       _post('/api/motor', body: {'enabled': false, 'action': 'stop'});
+
+  /// Confirms that the app still drives the motor; the device stops it after
+  /// 5 s without a motor command or keepalive. Returns false when the motor no
+  /// longer runs under remote control.
+  Future<bool> keepMotorAlive({required Duration timeout}) async {
+    final reply = await _post('/api/motor',
+        body: {'enabled': true, 'action': 'keepalive'}, timeout: timeout);
+    return reply['enabled'] == true;
+  }
 
   /// [level] is the lamp level index (0 = off).
   Future<void> setLampLevel(int level) =>

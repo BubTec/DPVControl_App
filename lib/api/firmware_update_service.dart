@@ -13,6 +13,13 @@ class FirmwareUpdateService {
     return parts != null && _compare(parts, const [3, 0, 8]) >= 0;
   }
 
+  /// Older firmware keeps a remotely driven motor running without keepalive.
+  /// Before 3.0.1 it would even take the keepalive for a stop command.
+  static bool needsMotorKeepAlive(String version) {
+    final parts = _versionParts(version);
+    return parts == null || _compare(parts, const [3, 0, 11]) >= 0;
+  }
+
   Future<String?> check(String installedVersion) async {
     final json = await _channel.invokeMethod<String>('latestRelease', {
       'repository': _repository,
