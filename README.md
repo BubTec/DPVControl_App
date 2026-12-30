@@ -84,6 +84,16 @@ permission and tap **Aktualisieren** again.
    **Publish a signed release from main**. Without the signing secrets, pushes
    to `main` and version tags only produce a test APK under **Artifacts**.
 
+### Release notes
+
+Before publishing, the workflow runs `buildprocess/generate_release_notes.py`
+(same approach as the DPVControl firmware), which summarizes the commits since
+the previous version tag with an LLM and uses the result as the release text.
+Configure it in GitHub Actions with the secret `LLM_API_KEY` and the variables
+`LLM_BASE_URL` and `LLM_MODEL` (OpenAI-compatible or Anthropic API; the
+defaults are `https://api.openai.com` and `gpt-4o-mini`). Without a key, or if
+the request fails, the release text is a plain list of commit subjects.
+
 ## Development
 
 ```powershell
