@@ -6,6 +6,7 @@ import '../api/dpv_client.dart';
 import '../api/firmware_update_service.dart';
 import '../state/device_controller.dart';
 import 'common.dart';
+import '../l10n/l10n.dart';
 
 class FirmwareUpdateCard extends StatefulWidget {
   const FirmwareUpdateCard({super.key});
@@ -44,18 +45,22 @@ class _FirmwareUpdateCardState extends State<FirmwareUpdateCard> {
         _releasesVersion = version;
       });
       if (releases.isEmpty) {
-        showSnack(context, 'Keine unterstützten Releases gefunden.');
+        showSnack(context, context.l10n.noSupportedReleases);
       }
     } on PlatformException catch (error) {
       if (mounted) {
         reportResult(
           context,
-          error.message ?? 'Firmware-Suche fehlgeschlagen.',
+          platformErrorText(
+            context.l10n,
+            error,
+            context.l10n.firmwareCheckFailed,
+          ),
         );
       }
     } on FormatException {
       if (mounted) {
-        reportResult(context, 'GitHub hat ungültige Release-Daten geliefert.');
+        reportResult(context, context.l10n.invalidReleaseData);
       }
     } finally {
       if (mounted) setState(() => _checking = false);
@@ -77,7 +82,7 @@ class _FirmwareUpdateCardState extends State<FirmwareUpdateCard> {
         return;
       }
       if (tag == null) {
-        showSnack(context, 'Keine neuere offizielle Firmware verfügbar.');
+        showSnack(context, context.l10n.noNewerFirmware);
       } else {
         setState(
           () => _available = (baseUrl: baseUrl, version: version, tag: tag),
@@ -87,12 +92,16 @@ class _FirmwareUpdateCardState extends State<FirmwareUpdateCard> {
       if (mounted) {
         reportResult(
           context,
-          error.message ?? 'Firmware-Suche fehlgeschlagen.',
+          platformErrorText(
+            context.l10n,
+            error,
+            context.l10n.firmwareCheckFailed,
+          ),
         );
       }
     } on FormatException {
       if (mounted) {
-        reportResult(context, 'GitHub hat ungültige Release-Daten geliefert.');
+        reportResult(context, context.l10n.invalidReleaseData);
       }
     } finally {
       if (mounted) setState(() => _checking = false);
@@ -105,12 +114,9 @@ class _FirmwareUpdateCardState extends State<FirmwareUpdateCard> {
   ) async {
     final confirmed = await confirm(
       context,
-      title: 'Firmware ${update.tag} installieren?',
-      message:
-          'Der Controller lädt die Firmware über sein Heim-WLAN und '
-          'startet neu. Ältere Versionen sind möglicherweise nicht mit den aktuellen '
-          'Einstellungen kompatibel. Motor gestoppt und Controller eingeschaltet lassen.',
-      action: 'Installieren',
+      title: context.l10n.installFirmwareTitle(update.tag),
+      message: context.l10n.installFirmwareMessage,
+      action: context.l10n.install,
     );
     if (!confirmed || !mounted) return;
     try {
@@ -121,7 +127,7 @@ class _FirmwareUpdateCardState extends State<FirmwareUpdateCard> {
       );
       if (mounted) {
         setState(() => _available = null);
-        showSnack(context, 'Firmware installiert. Der Controller startet neu.');
+        showSnack(context, context.l10n.firmwareInstalled);
       }
     } on DpvApiException catch (error) {
       if (!mounted) return;
@@ -129,16 +135,13 @@ class _FirmwareUpdateCardState extends State<FirmwareUpdateCard> {
         setState(() => _available = null);
         reportResult(
           context,
-          'Diese Firmware unterstützt kein automatisches '
-          'Update. Öffne die manuelle Update-Seite.',
+          context.l10n.noAutoUpdate,
         );
       } else if (error.statusCode == null) {
         setState(() => _available = null);
         reportResult(
           context,
-          'Keine Antwort vom Controller (${error.message}). '
-          'Er startet eventuell neu; die installierte Version wird nach '
-          'dem Verbinden erneut geprüft.',
+          context.l10n.noControllerReply(error.message),
         );
       } else {
         reportResult(context, error.message);
@@ -153,7 +156,11 @@ class _FirmwareUpdateCardState extends State<FirmwareUpdateCard> {
       if (mounted) {
         reportResult(
           context,
-          error.message ?? 'Update-Seite konnte nicht geöffnet werden.',
+          platformErrorText(
+            context.l10n,
+            error,
+            context.l10n.manualPageFailed,
+          ),
         );
       }
     }
@@ -172,14 +179,14 @@ class _FirmwareUpdateCardState extends State<FirmwareUpdateCard> {
         update.baseUrl == device.baseUrl &&
         update.version == version;
     return SectionCard(
-      title: 'Controller-Firmware',
+      title: context.l10n.controllerFirmware,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          ValueTile(label: 'Installiert', value: version ?? '–'),
+          ValueTile(label: context.l10n.installed, value: version ?? '–'),
           if (device.isUpdatingFirmware) ...[
             const LinearProgressIndicator(),
-            const Text('Firmware wird geladen und installiert …'),
+            Text(context.l10n.firmwareInstalling),
           ] else ...[
             if (supported) ...[
               OutlinedButton(
@@ -187,7 +194,9 @@ class _FirmwareUpdateCardState extends State<FirmwareUpdateCard> {
                     ? () => _check(device, version)
                     : null,
                 child: Text(
-                  _checking ? 'Suche läuft …' : 'Nach Firmware suchen',
+                  _checking
+                      ? context.l10n.searching
+                      : context.l10n.checkFirmware,
                 ),
               ),
               if (available)
@@ -196,30 +205,30 @@ class _FirmwareUpdateCardState extends State<FirmwareUpdateCard> {
                       device.isConnected && !device.status.motorOn && !_checking
                       ? () => _install(device, update)
                       : null,
-                  child: Text('Firmware ${update.tag} installieren'),
+                  child: Text(context.l10n.installFirmwareTag(update.tag)),
                 ),
               if (available && device.status.motorOn)
-                const Text('Motor zuerst stoppen.'),
+                Text(context.l10n.stopMotorFirst),
               OutlinedButton(
                 onPressed: device.isConnected && !_checking
                     ? () => _loadReleases(device, version)
                     : null,
-                child: const Text('Andere Firmware-Versionen laden'),
+                child: Text(context.l10n.loadOtherFirmware),
               ),
               if (_releases.isNotEmpty &&
                   _releasesBaseUrl == device.baseUrl &&
                   _releasesVersion == version) ...[
                 DropdownButtonFormField<String>(
                   initialValue: _selectedTag,
-                  decoration: const InputDecoration(
-                    labelText: 'Firmware-Version',
+                  decoration: InputDecoration(
+                    labelText: context.l10n.firmwareVersion,
                   ),
                   items: [
                     for (final release in _releases)
                       DropdownMenuItem(
                         value: release.tag,
                         child: Text(
-                          '${release.tag}${release.prerelease ? ' (Vorabversion)' : ''}',
+                          '${release.tag}${release.prerelease ? ' (${context.l10n.prerelease})' : ''}',
                         ),
                       ),
                   ],
@@ -237,20 +246,18 @@ class _FirmwareUpdateCardState extends State<FirmwareUpdateCard> {
                           tag: _selectedTag!,
                         ))
                       : null,
-                  child: const Text('Ausgewählte Firmware installieren'),
+                  child: Text(context.l10n.installSelectedFirmware),
                 ),
-                if (device.status.motorOn) const Text('Motor zuerst stoppen.'),
+                if (device.status.motorOn) Text(context.l10n.stopMotorFirst),
               ],
             ] else if (device.isConnected && version != null)
-              const Text(
-                'Für diese Version die manuelle Update-Seite verwenden.',
-              ),
+              Text(context.l10n.useManualPage),
             OutlinedButton.icon(
               onPressed: device.isConnected
                   ? () => _openManualUpdate(device.baseUrl)
                   : null,
               icon: const Icon(Icons.open_in_browser),
-              label: const Text('Manuelle Update-Seite öffnen'),
+              label: Text(context.l10n.openManualPage),
             ),
           ],
         ],

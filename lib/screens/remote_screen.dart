@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../state/device_controller.dart';
 import '../widgets/common.dart';
+import '../l10n/l10n.dart';
 
 class RemoteScreen extends StatefulWidget {
   const RemoteScreen({super.key});
@@ -43,7 +44,7 @@ class _RemoteScreenState extends State<RemoteScreen> {
               foregroundColor: scheme.onError,
             ),
             icon: const Icon(Icons.stop_circle, size: 32),
-            label: const Text('MOTOR STOPP',
+            label: Text(context.l10n.motorStop,
                 style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
             onPressed: enabled
                 ? () async {
@@ -56,8 +57,8 @@ class _RemoteScreenState extends State<RemoteScreen> {
         ),
         const SizedBox(height: 12),
         SectionCard(
-          title: 'Motor',
-          trailing: Text(s.motorOn ? 'läuft' : 'aus',
+          title: context.l10n.motor,
+          trailing: Text(s.motorOn ? context.l10n.running : context.l10n.off,
               style: TextStyle(
                   color: s.motorOn ? Colors.green : null,
                   fontWeight: FontWeight.bold)),
@@ -95,7 +96,7 @@ class _RemoteScreenState extends State<RemoteScreen> {
               Expanded(
                 child: OutlinedButton.icon(
                   icon: const Icon(Icons.remove),
-                  label: const Text('Langsamer'),
+                  label: Text(context.l10n.slower),
                   onPressed: enabled && s.motorOn
                       ? () => _command(() =>
                           c.run(() => c.client.stepMotor(up: false)))
@@ -106,7 +107,7 @@ class _RemoteScreenState extends State<RemoteScreen> {
               Expanded(
                 child: OutlinedButton.icon(
                   icon: const Icon(Icons.add),
-                  label: const Text('Schneller'),
+                  label: Text(context.l10n.faster),
                   onPressed: enabled && s.motorOn
                       ? () => _command(
                           () => c.run(() => c.client.stepMotor(up: true)))
@@ -120,18 +121,17 @@ class _RemoteScreenState extends State<RemoteScreen> {
               child: FilledButton.icon(
                 icon: const Icon(Icons.play_arrow),
                 label: Text(s.motorOn
-                    ? 'Geschwindigkeit setzen (${_speed.round()} %)'
-                    : 'Motor starten (${_speed.round()} %)'),
+                    ? context.l10n.setSpeed(_speed.round())
+                    : context.l10n.startMotorPercent(_speed.round())),
                 onPressed: enabled
                     ? () async {
                         if (!s.motorOn) {
                           final ok = await confirm(
                             context,
-                            title: 'Motor starten?',
+                            title: context.l10n.startMotorTitle,
                             message:
-                                'Der Antrieb startet mit ${_speed.round()} %. '
-                                'Sicherstellen, dass der Propeller frei ist.',
-                            action: 'Starten',
+                                context.l10n.startMotorMessage(_speed.round()),
+                            action: context.l10n.start,
                           );
                           if (!ok || !context.mounted) return;
                         }
@@ -144,14 +144,14 @@ class _RemoteScreenState extends State<RemoteScreen> {
         ),
         const SizedBox(height: 12),
         SectionCard(
-          title: 'Lampe',
+          title: context.l10n.lamp,
           child: Wrap(
             spacing: 8,
             runSpacing: 8,
             children: [
               for (var i = 0; i < levels; i++)
                 ChoiceChip(
-                  label: Text(i == 0 ? 'Aus' : 'Stufe $i'),
+                  label: Text(i == 0 ? context.l10n.lampOff : context.l10n.lampLevel(i)),
                   selected: s.lampLevel == i,
                   onSelected:
                       enabled ? (_) => _command(() => c.setLampLevel(i)) : null,
@@ -162,8 +162,8 @@ class _RemoteScreenState extends State<RemoteScreen> {
         const SizedBox(height: 12),
         Card(
           child: SwitchListTile(
-            title: const Text('Piepser'),
-            subtitle: Text(s.beeperActive ? 'piept gerade' : 'Signaltöne des Geräts'),
+            title: Text(context.l10n.beeper),
+            subtitle: Text(s.beeperActive ? context.l10n.beeping : context.l10n.beeperSubtitle),
             value: s.beeperEnabled,
             onChanged: enabled
                 ? (v) => _command(() => c.setBeeper(v))

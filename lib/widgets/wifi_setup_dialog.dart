@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../state/device_controller.dart';
+import '../l10n/l10n.dart';
 
 /// Asks for the WiFi of the DPV (name + password) and stores it.
 Future<void> showWifiSetupDialog(
@@ -80,8 +81,8 @@ class _WifiSetupDialogState extends State<_WifiSetupDialog> {
     final secure = _selected?.secure ?? true;
     final len = _password.text.length;
     if (!secure) return null;
-    if (len == 0) return 'Passwort erforderlich – dieses WLAN ist verschlüsselt';
-    if (len < 8) return 'WPA2-Passwörter haben mindestens 8 Zeichen';
+    if (len == 0) return context.l10n.passwordRequired;
+    if (len < 8) return context.l10n.passwordTooShort;
     return null;
   }
 
@@ -110,7 +111,7 @@ class _WifiSetupDialogState extends State<_WifiSetupDialog> {
     final hint = widget.controller.wifiSetupHint;
     final theme = Theme.of(context);
     return AlertDialog(
-      title: const Text('WLAN des DPV einrichten'),
+      title: Text(context.l10n.wifiDialogTitle),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -120,15 +121,13 @@ class _WifiSetupDialogState extends State<_WifiSetupDialog> {
               Text(hint, style: TextStyle(color: theme.colorScheme.error)),
               const SizedBox(height: 12),
             ] else
-              const Padding(
-                padding: EdgeInsets.only(bottom: 12),
-                child: Text(
-                    'Wähle das WLAN deines DPV und gib das Passwort ein. '
-                    'Die App merkt es sich und verbindet sich künftig selbst.'),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Text(context.l10n.wifiDialogText),
               ),
             Row(children: [
               Expanded(
-                child: Text('Gefundene Netzwerke',
+                child: Text(context.l10n.foundNetworks,
                     style: theme.textTheme.labelLarge),
               ),
               if (_scanning)
@@ -138,7 +137,7 @@ class _WifiSetupDialogState extends State<_WifiSetupDialog> {
                     child: CircularProgressIndicator(strokeWidth: 2))
               else
                 IconButton(
-                  tooltip: 'Neu suchen',
+                  tooltip: context.l10n.scanAgain,
                   visualDensity: VisualDensity.compact,
                   icon: const Icon(Icons.refresh),
                   onPressed: _scan,
@@ -149,8 +148,8 @@ class _WifiSetupDialogState extends State<_WifiSetupDialog> {
                 padding: const EdgeInsets.only(bottom: 8),
                 child: Text(
                   _scanFailed
-                      ? 'Suche nicht möglich (Standortberechtigung?). Name bitte unten eintragen.'
-                      : 'Keine Netzwerke gefunden. Name bitte unten eintragen.',
+                      ? context.l10n.scanNotPossible
+                      : context.l10n.noNetworks,
                   style: theme.textTheme.bodySmall,
                 ),
               ),
@@ -172,9 +171,9 @@ class _WifiSetupDialogState extends State<_WifiSetupDialog> {
             TextField(
               controller: _ssid,
               onChanged: (_) => setState(() {}),
-              decoration: const InputDecoration(
-                labelText: 'WLAN-Name (SSID)',
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                labelText: context.l10n.wifiName,
+                border: const OutlineInputBorder(),
               ),
             ),
             const SizedBox(height: 12),
@@ -184,8 +183,8 @@ class _WifiSetupDialogState extends State<_WifiSetupDialog> {
               onChanged: (_) => setState(() {}),
               decoration: InputDecoration(
                 labelText: (_selected?.secure ?? true)
-                    ? 'Passwort'
-                    : 'Passwort (offenes WLAN, leer lassen)',
+                    ? context.l10n.password
+                    : context.l10n.passwordOpen,
                 errorText: _showErrors || _password.text.isNotEmpty
                     ? _passwordError
                     : null,
@@ -201,10 +200,10 @@ class _WifiSetupDialogState extends State<_WifiSetupDialog> {
         ),
       ),
       actions: [
-        TextButton(onPressed: _skip, child: const Text('Später')),
+        TextButton(onPressed: _skip, child: Text(context.l10n.later)),
         FilledButton(
           onPressed: _canSave ? _save : null,
-          child: const Text('Speichern und verbinden'),
+          child: Text(context.l10n.saveAndConnect),
         ),
       ],
     );

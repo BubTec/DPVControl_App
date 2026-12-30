@@ -12,6 +12,7 @@ import '../api/dpv_client.dart';
 import '../api/issue_report.dart';
 import '../state/device_controller.dart';
 import '../widgets/common.dart';
+import '../l10n/l10n.dart';
 
 class ReportIssueScreen extends StatefulWidget {
   const ReportIssueScreen({super.key});
@@ -102,7 +103,7 @@ class _ReportIssueScreenState extends State<ReportIssueScreen> {
         subject: 'DPVControl problem report',
       ));
     } catch (e) {
-      if (mounted) reportResult(context, 'Teilen fehlgeschlagen: $e');
+      if (mounted) reportResult(context, context.l10n.shareFailed(e));
     } finally {
       if (mounted) setState(() => _sharing = false);
     }
@@ -115,8 +116,7 @@ class _ReportIssueScreenState extends State<ReportIssueScreen> {
     // report is also placed on the clipboard to be pasted into the form.
     await Clipboard.setData(ClipboardData(text: report.reportText));
     if (mounted) {
-      showSnack(context, 'Bericht in die Zwischenablage kopiert. '
-          'Im Formular einfügen.');
+      showSnack(context, context.l10n.reportCopied);
     }
     // A browser tab is used on purpose: the GitHub app opens the link but
     // ignores issue forms, so only the title would be prefilled there.
@@ -133,7 +133,7 @@ class _ReportIssueScreenState extends State<ReportIssueScreen> {
       if (opened) break;
     }
     if (!opened && mounted) {
-      reportResult(context, 'Der Browser konnte nicht geöffnet werden.');
+      reportResult(context, context.l10n.browserFailed);
     }
   }
 
@@ -143,10 +143,10 @@ class _ReportIssueScreenState extends State<ReportIssueScreen> {
     final scheme = Theme.of(context).colorScheme;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Problem melden'),
+        title: Text(context.l10n.reportProblem),
         actions: [
           IconButton(
-            tooltip: 'Neu laden',
+            tooltip: context.l10n.reload,
             icon: const Icon(Icons.refresh),
             onPressed: _loading ? null : _prepare,
           ),
@@ -156,20 +156,12 @@ class _ReportIssueScreenState extends State<ReportIssueScreen> {
         padding: const EdgeInsets.all(16),
         children: [
           SectionCard(
-            title: 'So geht es',
-            child: const Text(
-              '1. "Dateien teilen" erstellt den Bericht und die letzte Session. '
-              'Das funktioniert auch ohne Internet, zum Beispiel im Geräte-WLAN.\n'
-              '2. "GitHub-Formular öffnen" kopiert den Bericht in die Zwischenablage '
-              'und öffnet das Issue im Browser. '
-              'Dafür brauchst du Internet und einen GitHub-Account.\n'
-              '3. Füge den Bericht im Feld "Device and app information" ein, '
-              'lade die geteilten Dateien hoch und beschreibe das Problem.',
-            ),
+            title: context.l10n.howTo,
+            child: Text(context.l10n.howToText),
           ),
           const SizedBox(height: 12),
           SectionCard(
-            title: 'Vorschau',
+            title: context.l10n.preview,
             child: _loading
                 ? const Center(child: CircularProgressIndicator())
                 : SelectableText(
@@ -179,11 +171,11 @@ class _ReportIssueScreenState extends State<ReportIssueScreen> {
           ),
           const SizedBox(height: 12),
           SectionCard(
-            title: 'Session',
+            title: context.l10n.session,
             child: Text(
               _csvName != null
-                  ? 'Mitgesendet wird: $_csvName'
-                  : 'Keine Session vorhanden oder das Gerät ist nicht verbunden.',
+                  ? context.l10n.willBeSent(_csvName!)
+                  : context.l10n.noSessionToSend,
               style: TextStyle(color: _csvName != null ? null : scheme.error),
             ),
           ),
@@ -197,7 +189,7 @@ class _ReportIssueScreenState extends State<ReportIssueScreen> {
                       height: 18,
                       child: CircularProgressIndicator(strokeWidth: 2))
                   : const Icon(Icons.ios_share),
-              label: const Text('Dateien teilen'),
+              label: Text(context.l10n.shareFiles),
               onPressed: _loading || _sharing ? null : _share,
             ),
           ),
@@ -206,7 +198,7 @@ class _ReportIssueScreenState extends State<ReportIssueScreen> {
             width: double.infinity,
             child: OutlinedButton.icon(
               icon: const Icon(Icons.open_in_browser),
-              label: const Text('GitHub-Formular öffnen'),
+              label: Text(context.l10n.openGithubForm),
               onPressed: _loading ? null : _openIssue,
             ),
           ),

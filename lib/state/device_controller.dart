@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../api/dpv_client.dart';
 import '../models/dpv_settings.dart';
 import '../models/dpv_status.dart';
+import '../l10n/l10n.dart';
 
 enum ConnectionPhase { connecting, connected, disconnected }
 
@@ -50,7 +51,8 @@ class DeviceController extends ChangeNotifier {
   DpvStatus _status = const DpvStatus();
   DpvSettings? _settings;
   DpvVersion? _version;
-  String? _lastError;
+  // Built on read so that the text follows a language change.
+  String Function()? _lastError;
   Timer? _timer;
   bool _polling = false;
   bool _paused = false;
@@ -62,7 +64,7 @@ class DeviceController extends ChangeNotifier {
   bool _updatingFirmware = false;
   bool _joinTriedThisOutage = false;
   DateTime? _nextAutoJoinScan;
-  String? _autoJoinScanError;
+  String Function()? _autoJoinScanError;
   String _wifiSsid = '';
   String _wifiPassword = '';
   bool _wifiConfigured = false;
@@ -81,7 +83,7 @@ class DeviceController extends ChangeNotifier {
   DpvStatus get status => _status;
   DpvSettings? get settings => _settings;
   DpvVersion? get version => _version;
-  String? get lastError => _lastError;
+  String? get lastError => _lastError?.call();
   String get baseUrl => _client.baseUrl;
   String get homeUrl => _homeUrl;
   String get wifiSsid => _wifiSsid;
@@ -309,7 +311,7 @@ class DeviceController extends ChangeNotifier {
       unawaited(_rememberHomeAddress(_status));
       unawaited(_loadDeviceInfo());
     } on DpvApiException catch (e) {
-      _lastError = e.message;
+      _lastError = () => e.message;
       _log('Device ${_client.baseUrl} not reachable: ${e.message}');
       var recovered = false;
       if (join && _autoJoin && _isApAddress) {
@@ -337,8 +339,8 @@ class DeviceController extends ChangeNotifier {
             }
             if (networks == null || !networks.any((n) => n.ssid == ssid)) {
               _lastError = networks == null
-                  ? 'WLAN-Suche nicht möglich. Verbindung bei Bedarf manuell starten.'
-                  : 'WLAN $ssid nicht gefunden. Verbindung bei Bedarf manuell starten.';
+                  ? () => l10n.scanUnavailable
+                  : () => l10n.wifiNotFound(ssid);
               _autoJoinScanError = _lastError;
               _nextAutoJoinScan = DateTime.now().add(const Duration(seconds: 30));
               _phase = ConnectionPhase.disconnected;
@@ -359,12 +361,12 @@ class DeviceController extends ChangeNotifier {
               _status = await _client.getStatus();
               recovered = true;
             } on DpvApiException catch (e2) {
-              _lastError = e2.message;
+              _lastError = () => e2.message;
             }
           } else {
-            _lastError = 'WLAN $_wifiSsid konnte nicht verbunden werden';
-            _wifiSetupHint =
-                'Verbindung mit "$_wifiSsid" fehlgeschlagen. Name und Passwort prüfen.';
+            final ssid = _wifiSsid;
+            _lastError = () => l10n.wifiJoinFailed(ssid);
+            _wifiSetupHint = l10n.wifiJoinHint(ssid);
             _wifiSetupRequested = true;
           }
         }
@@ -410,7 +412,7 @@ class DeviceController extends ChangeNotifier {
         _notify();
       }
     } on DpvApiException catch (e) {
-      _lastError = e.message;
+      _lastError = () => e.message;
       _notify();
     }
   }
@@ -453,7 +455,7 @@ class DeviceController extends ChangeNotifier {
     } on DpvApiException catch (e) {
       _missedPolls++;
       if (_missedPolls >= _maxMissedPolls) {
-        _lastError = e.message;
+        _lastError = () => e.message;
         _phase = ConnectionPhase.disconnected;
         _notify();
       }
@@ -498,7 +500,7 @@ class DeviceController extends ChangeNotifier {
   /// Runs a device command and refreshes the status afterwards.
   /// Returns an error text, or null on success.
   Future<String?> run(Future<void> Function() command) async {
-    if (_updatingFirmware) return 'Firmware-Update läuft.';
+    if (_updatingFirmware) return l10n.firmwareUpdateRunning;
     try {
       await command();
       try {
@@ -554,7 +556,7 @@ class DeviceController extends ChangeNotifier {
 
   /// The device restarts; wait for it to come back.
   Future<String?> reboot() async {
-    if (_updatingFirmware) return 'Firmware-Update läuft.';
+    if (_updatingFirmware) return l10n.firmwareUpdateRunning;
     try {
       await _client.reboot();
     } on DpvApiException catch (e) {
@@ -573,10 +575,10 @@ class DeviceController extends ChangeNotifier {
     if (!isConnected ||
         baseUrl != expectedBaseUrl ||
         _version?.version != expectedVersion) {
-      throw DpvApiException('Die Geräteverbindung hat sich geändert.');
+      throw DpvApiException(l10n.connectionChanged);
     }
     if (_status.motorOn) {
-      throw DpvApiException('Motor läuft – zuerst stoppen.');
+      throw DpvApiException(l10n.motorRunningStopFirst);
     }
     _updatingFirmware = true;
     _timer?.cancel();

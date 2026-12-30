@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:dpvcontrol_app/api/dpv_client.dart';
 import 'package:dpvcontrol_app/api/firmware_update_service.dart';
+import 'package:dpvcontrol_app/l10n/l10n.dart';
 import 'package:dpvcontrol_app/state/device_controller.dart';
 import 'package:dpvcontrol_app/widgets/firmware_update_card.dart';
 import 'package:flutter/material.dart';
@@ -246,7 +247,12 @@ void main() {
       await tester.pumpWidget(
         ChangeNotifierProvider.value(
           value: device,
-          child: const MaterialApp(home: Scaffold(body: FirmwareUpdateCard())),
+          child: const MaterialApp(
+            locale: Locale('de'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Scaffold(body: FirmwareUpdateCard()),
+          ),
         ),
       );
       await tester.pumpAndSettle();

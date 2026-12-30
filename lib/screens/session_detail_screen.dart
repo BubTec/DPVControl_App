@@ -10,6 +10,7 @@ import '../models/dpv_status.dart';
 import '../state/device_controller.dart';
 import '../widgets/common.dart';
 import '../widgets/data_charts.dart';
+import '../l10n/l10n.dart';
 
 class SessionDetailScreen extends StatefulWidget {
   const SessionDetailScreen({super.key, required this.session});
@@ -68,7 +69,7 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
     } on DpvApiException catch (e) {
       if (mounted) reportResult(context, e.message);
     } catch (e) {
-      if (mounted) reportResult(context, 'Export fehlgeschlagen: $e');
+      if (mounted) reportResult(context, context.l10n.exportFailed(e));
     } finally {
       if (mounted) setState(() => _exporting = false);
     }
@@ -82,7 +83,7 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
         title: Text(widget.session.title),
         actions: [
           IconButton(
-            tooltip: 'CSV teilen',
+            tooltip: context.l10n.shareCsv,
             icon: _exporting
                 ? const SizedBox(
                     width: 20,
@@ -92,7 +93,7 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
             onPressed: _exporting ? null : _exportCsv,
           ),
           IconButton(
-            tooltip: 'Neu laden',
+            tooltip: context.l10n.reload,
             icon: const Icon(Icons.refresh),
             onPressed: _loading ? null : _load,
           ),
@@ -112,30 +113,30 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
                   children: [
                     if (data != null)
                       SectionCard(
-                        title: 'Zusammenfassung',
+                        title: context.l10n.summary,
                         child: Column(children: [
                           ValueTile(
-                              label: 'Dauer',
+                              label: context.l10n.duration,
                               value: _duration(data.durationSeconds)),
                           const SizedBox(height: 6),
                           ValueTile(
-                              label: 'Messpunkte (gesamt / im Diagramm)',
+                              label: context.l10n.pointsTotalChart,
                               value:
                                   '${data.totalDatapoints} / ${data.points.length}'),
                           if (data.points.isNotEmpty) ...[
                             const SizedBox(height: 6),
                             ValueTile(
-                                label: 'Akku Start → Ende',
+                                label: context.l10n.batteryStartEnd,
                                 value:
                                     '${data.points.first.batteryLevel}% → ${data.points.last.batteryLevel}%'),
                             const SizedBox(height: 6),
                             ValueTile(
-                                label: 'Max. Eingangsstrom',
+                                label: context.l10n.maxInputCurrent,
                                 value:
                                     '${_max(data.points.map((p) => p.current)).toStringAsFixed(1)} A'),
                             const SizedBox(height: 6),
                             ValueTile(
-                                label: 'Max. Motortemperatur',
+                                label: context.l10n.maxMotorTemperature,
                                 value:
                                     '${_max(data.points.map((p) => p.tempMotor)).toStringAsFixed(1)} °C'),
                           ],

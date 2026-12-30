@@ -6,6 +6,7 @@ import '../models/dpv_status.dart';
 import '../state/device_controller.dart';
 import '../widgets/common.dart';
 import 'session_detail_screen.dart';
+import '../l10n/l10n.dart';
 
 class SessionsScreen extends StatefulWidget {
   const SessionsScreen({super.key});
@@ -51,10 +52,9 @@ class _SessionsScreenState extends State<SessionsScreen> {
   Future<void> _deleteAll() async {
     final ok = await confirm(
       context,
-      title: 'Alle Sessions löschen?',
-      message:
-          'Alle aufgezeichneten Sessions auf dem Gerät werden unwiderruflich gelöscht.',
-      action: 'Löschen',
+      title: context.l10n.deleteAllTitle,
+      message: context.l10n.deleteAllMessage,
+      action: context.l10n.delete,
       destructive: true,
     );
     if (!ok || !mounted) return;
@@ -67,7 +67,7 @@ class _SessionsScreenState extends State<SessionsScreen> {
       error = e.message;
     }
     if (!mounted) return;
-    reportResult(context, error, '$deleted Sessions gelöscht');
+    reportResult(context, error, context.l10n.sessionsDeleted(deleted));
     await _load();
   }
 
@@ -86,14 +86,14 @@ class _SessionsScreenState extends State<SessionsScreen> {
                 child: Text(
                   _error ??
                       (connected
-                          ? 'Keine Daten'
-                          : 'Verbinden, um Sessions zu laden.'),
+                          ? context.l10n.noData
+                          : context.l10n.connectToLoadSessions),
                   textAlign: TextAlign.center,
                 ),
               ),
       );
     } else if (sessions.isEmpty) {
-      body = const Center(child: Text('Keine Sessions auf dem Gerät.'));
+      body = Center(child: Text(context.l10n.noSessions));
     } else {
       body = ListView.separated(
         padding: const EdgeInsets.all(8),
@@ -105,7 +105,7 @@ class _SessionsScreenState extends State<SessionsScreen> {
             leading: Icon(s.isCurrent ? Icons.fiber_manual_record : Icons.history,
                 color: s.isCurrent ? Colors.red : null),
             title: Text(s.label),
-            subtitle: Text(_details(s)),
+            subtitle: Text(_details(context.l10n, s)),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => Navigator.of(context).push(MaterialPageRoute(
               builder: (_) => ChangeNotifierProvider.value(
@@ -120,19 +120,20 @@ class _SessionsScreenState extends State<SessionsScreen> {
 
     return Column(
       children: [
-        Padding(
+        Container(
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-          child: Row(
+          width: double.infinity,
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
             children: [
               OutlinedButton.icon(
                 icon: const Icon(Icons.refresh),
-                label: const Text('Aktualisieren'),
+                label: Text(context.l10n.refresh),
                 onPressed: connected && !_loading ? _load : null,
               ),
-              const Spacer(),
               TextButton.icon(
                 icon: const Icon(Icons.delete_forever),
-                label: const Text('Alle löschen'),
+                label: Text(context.l10n.deleteAll),
                 style: TextButton.styleFrom(
                     foregroundColor: Theme.of(context).colorScheme.error),
                 onPressed: connected ? _deleteAll : null,
@@ -146,9 +147,9 @@ class _SessionsScreenState extends State<SessionsScreen> {
     );
   }
 
-  static String _details(DpvSessionGroup s) {
-    final parts = s.parts.length == 1 ? '1 Teil' : '${s.parts.length} Teile';
+  static String _details(AppLocalizations l, DpvSessionGroup s) {
+    final parts = l.parts(s.parts.length);
     if (!s.hasStats) return parts;
-    return '${s.datapoints} Messpunkte · $parts';
+    return l.dataPointsParts(s.datapoints, parts);
   }
 }

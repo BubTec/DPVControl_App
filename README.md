@@ -4,8 +4,9 @@ Android app (Flutter) for remote control and monitoring of the DPVControl
 controller (Diver Propulsion Vehicle). The app uses the device's REST API
 (`docs/api-specification.yaml`, API 1.12.0).
 
-The app's user interface is currently in German. Where this document refers to a
-German button or menu label, the English meaning is given in parentheses.
+The app's user interface is available in German and English. The language can be
+switched under **Setup**; until then the app follows the device language (German,
+otherwise English). Button and menu labels in this document are the English ones.
 
 ## Features
 
@@ -27,7 +28,7 @@ address and otherwise falls back to the device WiFi (default SSID `DPVControl`,
 address `http://4.3.2.1`). Android may ask you to confirm a WiFi change.
 Automatic connection attempts only open the Android dialog if the stored WiFi
 was found during the scan. If scanning is not possible, the connection can be
-started manually with **Erneut** (Retry). If the home network IP changes, you
+started manually with **Retry**. If the home network IP changes, you
 may have to enter it again or pick it up through the device WiFi; the app does
 not scan the network. A fixed DHCP assignment in your router avoids IP changes.
 
@@ -37,15 +38,15 @@ requests.
 ## Updating the controller firmware
 
 With firmware 3.0.8 or newer, the app checks for newer stable DPVControl
-releases under **Info → Controller-Firmware** (controller firmware). After
+releases under **Info → Controller firmware**. After
 confirmation, the controller downloads `firmware.bin` itself through its home
 WiFi with internet access, installs the firmware and restarts. This does not
 update the phone app. Earlier releases and pre-releases can be selected through
-**Andere Firmware-Versionen laden** (load other firmware versions). Older
+**Load other firmware versions**. Older
 firmware may not be compatible with the current settings.
 
 For older firmware or development builds without automatic updates,
-**Manuelle Update-Seite öffnen** (open manual update page) opens the
+**Open manual update page** opens the
 controller's upload form in the browser. The phone has to be connected to the
 home network or the device WiFi for this.
 
@@ -58,10 +59,10 @@ be built manually via **Actions → Build and publish APK → Run workflow**.
 
 On startup and when you return to it, the app checks whether a newer stable
 GitHub release with `app-release.apk` is available. The check can also be
-started manually under **Info → App-Updates**. **Aktualisieren** (Update)
+started manually under **Info → App updates**. **Update**
 downloads the APK and opens the Android installer. If Android first asks you to
 allow installations from this source, return to the app after granting the
-permission and tap **Aktualisieren** again.
+permission and tap **Update** again.
 
 1. In GitHub Actions, add the secrets `APK_KEYSTORE_BASE64` (keystore as
    Base64), `APK_KEYSTORE_PASSWORD`, `APK_KEY_ALIAS` and `APK_KEY_PASSWORD`.
@@ -97,7 +98,7 @@ the request fails, the release text is a plain list of commit subjects.
 ## Development
 
 ```powershell
-flutter pub get
+flutter pub get       # also regenerates lib/l10n/app_localizations*.dart
 flutter analyze
 flutter test
 flutter build apk --release   # build/app/outputs/flutter-apk/app-release.apk
@@ -125,6 +126,7 @@ app data first if necessary.
 
 ```
 lib/api/      HTTP client (serialized, timeouts, error messages)
+lib/l10n/     German and English texts (`app_de.arb`, `app_en.arb`), language choice
 lib/models/   status, data points, sessions, settings (JSON map, unknown fields are preserved)
 lib/state/    DeviceController (connection, polling, commands)
 lib/screens/  Status, Remote, Data, Sessions, Setup, Info

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../state/device_controller.dart';
+import '../l10n/l10n.dart';
 
 void showSnack(BuildContext context, String message, {bool error = false}) {
   final messenger = ScaffoldMessenger.of(context);
@@ -36,7 +37,7 @@ Future<bool> confirm(
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(ctx, false),
-          child: const Text('Abbrechen'),
+          child: Text(ctx.l10n.cancel),
         ),
         FilledButton(
           style: destructive
@@ -79,18 +80,16 @@ class ConnectionBanner extends StatelessWidget {
               child: Text(
                 c.isConnecting
                     ? (c.isJoiningWifi
-                        ? 'Verbinde mit WLAN ${c.wifiSsid} – ggf. im Systemdialog bestätigen …'
-                        : 'Verbinde mit ${c.baseUrl} …')
-                    : c.lastError ??
-                        'Nicht verbunden mit ${c.baseUrl}. Mit dem DPV-WLAN '
-                            'verbinden (Standard: DPVControl).',
+                        ? context.l10n.connectingWifi(c.wifiSsid)
+                        : context.l10n.connectingTo(c.baseUrl))
+                    : c.lastError ?? context.l10n.notConnectedTo(c.baseUrl),
                 style: TextStyle(color: scheme.onErrorContainer),
               ),
             ),
             if (!c.isConnecting)
               TextButton(
                 onPressed: c.connect,
-                child: const Text('Erneut'),
+                child: Text(context.l10n.retry),
               ),
           ],
         ),

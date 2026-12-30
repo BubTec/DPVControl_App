@@ -34,7 +34,7 @@ internal class AppUpdates(private val activity: MainActivity, messenger: BinaryM
                         if (uri.scheme !in setOf("http", "https") || uri.host.isNullOrEmpty() ||
                             uri.encodedUserInfo != null || uri.path != "/update"
                         ) {
-                            throw UpdateException("Die Adresse der Firmware-Update-Seite ist ungültig.")
+                            throw UpdateException("firmware_page_invalid", "Invalid firmware update page address.")
                         }
                         openAndroidActivity(Intent(Intent.ACTION_VIEW, uri), result, opened = true)
                     }
@@ -47,16 +47,16 @@ internal class AppUpdates(private val activity: MainActivity, messenger: BinaryM
                     else -> result.notImplemented()
                 }
             } catch (error: UpdateException) {
-                result.error("update_failed", error.message, null)
+                result.error(error.code, error.message, error.details)
             } catch (_: IOException) {
-                result.error("update_io", "Update konnte nicht geladen oder gespeichert werden. Erneut versuchen.", null)
+                result.error("update_io", "Update could not be downloaded or saved.", null)
             }
         }
     }
 
     private fun repository(value: String?): String {
         if (value == null || !Regex("[A-Za-z0-9_-]+/[A-Za-z0-9_.-]+").matches(value)) {
-            throw UpdateException("Das GitHub-Repository für App-Updates ist ungültig.")
+            throw UpdateException("repository_invalid", "Invalid GitHub repository for app updates.")
         }
         return value
     }
@@ -69,7 +69,7 @@ internal class AppUpdates(private val activity: MainActivity, messenger: BinaryM
             .firstOrNull {
                 connectivity.getNetworkCapabilities(it)
                     ?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true
-            } ?: throw UpdateException("Für App-Updates ist eine Internetverbindung erforderlich.")
+            } ?: throw UpdateException("no_internet", "App updates require an internet connection.")
     }
 
     private fun latestRelease(repository: String): String {
@@ -89,8 +89,8 @@ internal class AppUpdates(private val activity: MainActivity, messenger: BinaryM
             connection.setRequestProperty("Accept", "application/vnd.github+json")
             return when (connection.responseCode) {
                 200 -> connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
-                404 -> throw UpdateException("Kein öffentliches App-Release auf GitHub gefunden.")
-                else -> throw UpdateException("GitHub-Updateprüfung fehlgeschlagen (HTTP ${connection.responseCode}).")
+                404 -> throw UpdateException("no_release", "No public app release found on GitHub.")
+                else -> throw UpdateException("release_http", "GitHub update check failed.", connection.responseCode)
             }
         } finally {
             connection.disconnect()
@@ -99,7 +99,7 @@ internal class AppUpdates(private val activity: MainActivity, messenger: BinaryM
 
     private fun install(repository: String, tag: String, size: Long, result: MethodChannel.Result) {
         if (!Regex("v\\d+\\.\\d+\\.\\d+").matches(tag) || size !in 1..MAX_APK_SIZE) {
-            throw UpdateException("Das GitHub-Release enthält keine gültige Update-APK.")
+            throw UpdateException("invalid_apk_release", "The release has no valid update APK.")
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
             !activity.packageManager.canRequestPackageInstalls()
@@ -139,7 +139,7 @@ internal class AppUpdates(private val activity: MainActivity, messenger: BinaryM
             if (url.protocol != "https" || url.host !in APK_HOSTS ||
                 url.userInfo != null || url.port !in setOf(-1, 443)
             ) {
-                throw UpdateException("Die APK wurde auf eine unerwartete Adresse umgeleitet.")
+                throw UpdateException("apk_redirect", "The APK was redirected to an unexpected address.")
             }
             val connection = connect(network, url)
             try {
@@ -149,7 +149,7 @@ internal class AppUpdates(private val activity: MainActivity, messenger: BinaryM
                             apk.outputStream().use { output ->
                                 val bytes = input.copyTo(output, expectedSize)
                                 if (bytes != expectedSize) {
-                                    throw UpdateException("Der APK-Download ist unvollständig oder ungültig.")
+                                    throw UpdateException("apk_incomplete", "The APK download is incomplete or invalid.")
                                 }
                             }
                         }
@@ -157,16 +157,16 @@ internal class AppUpdates(private val activity: MainActivity, messenger: BinaryM
                     }
                     301, 302, 303, 307, 308 -> {
                         val location = connection.getHeaderField("Location")
-                            ?: throw UpdateException("GitHub lieferte eine ungültige Download-Adresse.")
+                            ?: throw UpdateException("download_location", "Invalid download address.")
                         url = URL(url, location)
                     }
-                    else -> throw UpdateException("APK-Download fehlgeschlagen (HTTP $status).")
+                    else -> throw UpdateException("download_http", "APK download failed.", status)
                 }
             } finally {
                 connection.disconnect()
             }
         }
-        throw UpdateException("GitHub hat zu oft beim APK-Download umgeleitet.")
+        throw UpdateException("too_many_redirects", "Too many redirects during APK download.")
     }
 
     private fun java.io.InputStream.copyTo(output: java.io.OutputStream, limit: Long): Long {
@@ -200,7 +200,7 @@ internal class AppUpdates(private val activity: MainActivity, messenger: BinaryM
         if (candidate == null || candidate.packageName != installed.packageName ||
             versionCode(candidate) <= versionCode(installed)
         ) {
-            throw UpdateException("Die APK ist kein neueres Update für diese App.")
+            throw UpdateException("apk_not_newer", "The APK is not a newer update for this app.")
         }
         // Android verifies that the installed app and its update have compatible signatures.
     }
@@ -214,20 +214,24 @@ internal class AppUpdates(private val activity: MainActivity, messenger: BinaryM
         activity.runOnUiThread {
             try {
                 if (activity.isFinishing || activity.isDestroyed) {
-                    result.error("activity_closed", "Öffne DPVControl erneut, um das Update zu installieren.", null)
+                    result.error("activity_closed", "Reopen DPVControl to install the update.", null)
                 } else {
                     activity.startActivity(intent)
                     result.success(opened)
                 }
             } catch (_: android.content.ActivityNotFoundException) {
-                result.error("activity_unavailable", "Android konnte die Seite oder den Dialog nicht öffnen.", null)
+                result.error("activity_unavailable", "Android could not open the page or dialog.", null)
             } catch (_: SecurityException) {
-                result.error("activity_blocked", "Android erlaubt das Öffnen dieser Seite oder dieses Dialogs nicht.", null)
+                result.error("activity_blocked", "Android does not allow opening this page or dialog.", null)
             }
         }
     }
 
-    private class UpdateException(message: String) : IOException(message)
+    private class UpdateException(
+        val code: String,
+        message: String,
+        val details: Any? = null
+    ) : IOException(message)
 
     companion object {
         private const val MAX_APK_SIZE = 200L * 1024 * 1024

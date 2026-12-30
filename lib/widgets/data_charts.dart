@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models/dpv_status.dart';
 import 'line_chart_card.dart';
+import '../l10n/l10n.dart';
 
 /// Standard set of charts for a list of data points (live data or a session).
 class DataCharts extends StatelessWidget {
@@ -12,9 +13,9 @@ class DataCharts extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (points.length < 2) {
-      return const Padding(
-        padding: EdgeInsets.all(32),
-        child: Center(child: Text('Noch nicht genug Daten für Diagramme.')),
+      return Padding(
+        padding: const EdgeInsets.all(32),
+        child: Center(child: Text(context.l10n.notEnoughData)),
       );
     }
     final start = points.first.timestampMs;
@@ -25,34 +26,34 @@ class DataCharts extends StatelessWidget {
     return Column(
       children: [
         LineChartCard(
-          title: 'Akku',
+          title: context.l10n.battery,
           unit: 'V',
           seconds: secs,
           series: [
-            ChartSeries('Spannung', Colors.amber, pick((p) => p.batteryVoltage)),
+            ChartSeries(context.l10n.voltage, Colors.amber, pick((p) => p.batteryVoltage)),
           ],
         ),
         LineChartCard(
-          title: 'Ladezustand',
+          title: context.l10n.stateOfCharge,
           unit: '%',
           seconds: secs,
           fractionDigits: 0,
           series: [
-            ChartSeries('Akku', Colors.green,
+            ChartSeries(context.l10n.battery, Colors.green,
                 pick((p) => p.batteryLevel.toDouble())),
           ],
         ),
         LineChartCard(
-          title: 'Strom',
+          title: context.l10n.current,
           unit: 'A',
           seconds: secs,
           series: [
-            ChartSeries('Eingang', Colors.redAccent, pick((p) => p.current)),
-            ChartSeries('Motor', Colors.blue, pick((p) => p.motorCurrent)),
+            ChartSeries(context.l10n.input, Colors.redAccent, pick((p) => p.current)),
+            ChartSeries(context.l10n.motor, Colors.blue, pick((p) => p.motorCurrent)),
           ],
         ),
         LineChartCard(
-          title: 'Drehzahl',
+          title: context.l10n.speed,
           unit: 'eRPM',
           seconds: secs,
           fractionDigits: 0,
@@ -61,7 +62,7 @@ class DataCharts extends StatelessWidget {
           ],
         ),
         LineChartCard(
-          title: 'Duty-Cycle',
+          title: context.l10n.dutyCycle,
           unit: '%',
           seconds: secs,
           fractionDigits: 0,
@@ -71,13 +72,13 @@ class DataCharts extends StatelessWidget {
           ],
         ),
         LineChartCard(
-          title: 'Temperaturen',
+          title: context.l10n.temperatures,
           unit: '°C',
           seconds: secs,
           series: [
-            ChartSeries('Motor', Colors.deepOrange, pick((p) => p.tempMotor)),
+            ChartSeries(context.l10n.motor, Colors.deepOrange, pick((p) => p.tempMotor)),
             ChartSeries('MOSFET', Colors.pink, pick((p) => p.tempMosfet)),
-            ChartSeries('Umgebung', Colors.cyan, pick((p) => p.temperature)),
+            ChartSeries(context.l10n.environment, Colors.cyan, pick((p) => p.temperature)),
           ],
         ),
       ],

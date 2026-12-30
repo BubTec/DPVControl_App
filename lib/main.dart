@@ -14,9 +14,11 @@ import 'screens/status_screen.dart';
 import 'state/device_controller.dart';
 import 'widgets/common.dart';
 import 'widgets/wifi_setup_dialog.dart';
+import 'l10n/l10n.dart';
 
-void main() {
-  WidgetsFlutterBinding.ensureInitialized();
+Future<void> main() async {
+  final binding = WidgetsFlutterBinding.ensureInitialized();
+  await loadAppLocale(binding.platformDispatcher.locale);
   runApp(const DpvControlApp());
 }
 
@@ -29,8 +31,13 @@ class DpvControlApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final seed = Colors.teal;
-    final app = MaterialApp(
+    final app = ValueListenableBuilder(
+      valueListenable: appLocale,
+      builder: (_, locale, _) => MaterialApp(
       title: 'DPVControl',
+      locale: locale,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
       debugShowCheckedModeBanner: false,
       themeMode: ThemeMode.system,
       theme: ThemeData(
@@ -43,6 +50,7 @@ class DpvControlApp extends StatelessWidget {
         useMaterial3: true,
       ),
       home: const MainScreen(),
+      ),
     );
     if (controller != null) {
       return ChangeNotifierProvider.value(value: controller!, child: app);
@@ -66,15 +74,6 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
   bool _checkingUpdate = false;
   bool _installingUpdate = false;
   DateTime? _lastUpdateCheck;
-
-  static const _titles = [
-    'Status',
-    'Fernbedienung',
-    'Daten',
-    'Sessions',
-    'Einstellungen',
-    'Info',
-  ];
 
   @override
   void initState() {
@@ -121,15 +120,19 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
       _lastUpdateCheck = DateTime.now();
       setState(() => _update = update);
       if (manual && update == null) {
-        showSnack(context, 'Keine neuere App-Version mit APK verfügbar.');
+        showSnack(context, context.l10n.noNewerAppVersion);
       }
     } on PlatformException catch (error) {
       if (mounted && manual) {
-        showSnack(context, error.message ?? 'Update-Prüfung fehlgeschlagen.');
+        showSnack(context, platformErrorText(
+          context.l10n,
+          error,
+          context.l10n.updateCheckFailed,
+        ));
       }
     } on FormatException {
       if (mounted && manual) {
-        showSnack(context, 'GitHub hat ungültige Release-Daten geliefert.');
+        showSnack(context, context.l10n.invalidReleaseData);
       }
     } finally {
       if (mounted) setState(() => _checkingUpdate = false);
@@ -145,15 +148,18 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
       if (mounted && !installerOpened) {
         showSnack(
           context,
-          'Erlaube die Installation für DPVControl. Kehre danach zur App '
-          'zurück und tippe erneut auf „Aktualisieren“.',
+          context.l10n.allowInstall,
         );
       }
     } on PlatformException catch (error) {
       if (mounted) {
         showSnack(
           context,
-          error.message ?? 'Update konnte nicht geladen werden.',
+          platformErrorText(
+            context.l10n,
+            error,
+            context.l10n.updateDownloadFailed,
+          ),
         );
       }
     } finally {
@@ -163,11 +169,11 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
 
   Widget _appUpdateCard() {
     return SectionCard(
-      title: 'App-Updates',
+      title: context.l10n.appUpdates,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          ValueTile(label: 'App-Version', value: _installedVersion ?? '–'),
+          ValueTile(label: context.l10n.appVersion, value: _installedVersion ?? '–'),
           const SizedBox(height: 8),
           OutlinedButton.icon(
             onPressed: _checkingUpdate || _installingUpdate
@@ -175,7 +181,9 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
                 : () => _checkForUpdate(manual: true),
             icon: const Icon(Icons.refresh),
             label: Text(
-              _checkingUpdate ? 'Suche nach Updates …' : 'Nach Updates suchen',
+              _checkingUpdate
+                  ? context.l10n.checkingUpdates
+                  : context.l10n.checkUpdates,
             ),
           ),
         ],
@@ -209,7 +217,14 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     ];
     return Scaffold(
       appBar: AppBar(
-        title: Text(_titles[_index]),
+        title: Text([
+          context.l10n.navStatus,
+          context.l10n.titleRemote,
+          context.l10n.titleData,
+          context.l10n.navSessions,
+          context.l10n.titleSettings,
+          context.l10n.navInfo,
+        ][_index]),
         actions: [
           Consumer<DeviceController>(
             builder: (_, c, _) => Padding(
@@ -229,15 +244,15 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
             MaterialBanner(
               content: Text(
                 _installingUpdate
-                    ? 'DPVControl ${update.version} wird geladen …'
-                    : 'DPVControl ${update.version} ist verfügbar.',
+                    ? context.l10n.updateLoading(update.version)
+                    : context.l10n.updateAvailable(update.version),
               ),
               actions: [
                 TextButton(
                   onPressed: _checkingUpdate || _installingUpdate
                       ? null
                       : _installUpdate,
-                  child: const Text('Aktualisieren'),
+                  child: Text(context.l10n.update),
                 ),
               ],
             ),
@@ -248,31 +263,31 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
         selectedIndex: _index,
         labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
         onDestinationSelected: (i) => setState(() => _index = i),
-        destinations: const [
+        destinations: [
           NavigationDestination(
-              icon: Icon(Icons.dashboard_outlined),
-              selectedIcon: Icon(Icons.dashboard),
-              label: 'Status'),
+              icon: const Icon(Icons.dashboard_outlined),
+              selectedIcon: const Icon(Icons.dashboard),
+              label: context.l10n.navStatus),
           NavigationDestination(
-              icon: Icon(Icons.gamepad_outlined),
-              selectedIcon: Icon(Icons.gamepad),
-              label: 'Remote'),
+              icon: const Icon(Icons.gamepad_outlined),
+              selectedIcon: const Icon(Icons.gamepad),
+              label: context.l10n.navRemote),
           NavigationDestination(
-              icon: Icon(Icons.show_chart),
-              selectedIcon: Icon(Icons.stacked_line_chart),
-              label: 'Daten'),
+              icon: const Icon(Icons.show_chart),
+              selectedIcon: const Icon(Icons.stacked_line_chart),
+              label: context.l10n.titleData),
           NavigationDestination(
-              icon: Icon(Icons.history),
-              selectedIcon: Icon(Icons.history_toggle_off),
-              label: 'Sessions'),
+              icon: const Icon(Icons.history),
+              selectedIcon: const Icon(Icons.history_toggle_off),
+              label: context.l10n.navSessions),
           NavigationDestination(
-              icon: Icon(Icons.tune),
-              selectedIcon: Icon(Icons.tune),
-              label: 'Setup'),
+              icon: const Icon(Icons.tune),
+              selectedIcon: const Icon(Icons.tune),
+              label: context.l10n.navSetup),
           NavigationDestination(
-              icon: Icon(Icons.info_outline),
-              selectedIcon: Icon(Icons.info),
-              label: 'Info'),
+              icon: const Icon(Icons.info_outline),
+              selectedIcon: const Icon(Icons.info),
+              label: context.l10n.navInfo),
         ],
       ),
     );

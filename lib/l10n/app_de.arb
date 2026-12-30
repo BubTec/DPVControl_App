@@ -1,0 +1,542 @@
+{
+  "@@locale": "de",
+  "language": "Sprache",
+  "titleRemote": "Fernbedienung",
+  "titleData": "Daten",
+  "titleSettings": "Einstellungen",
+  "navStatus": "Status",
+  "navRemote": "Remote",
+  "navSessions": "Sessions",
+  "navSetup": "Setup",
+  "navInfo": "Info",
+  "cancel": "Abbrechen",
+  "reset": "Zurücksetzen",
+  "start": "Starten",
+  "delete": "Löschen",
+  "refresh": "Aktualisieren",
+  "update": "Aktualisieren",
+  "reload": "Neu laden",
+  "retry": "Erneut",
+  "later": "Später",
+  "saveAndConnect": "Speichern und verbinden",
+  "connectingWifi": "Verbinde mit WLAN {ssid} – ggf. im Systemdialog bestätigen …",
+  "@connectingWifi": {
+    "placeholders": {
+      "ssid": {
+        "type": "Object"
+      }
+    }
+  },
+  "connectingTo": "Verbinde mit {url} …",
+  "@connectingTo": {
+    "placeholders": {
+      "url": {
+        "type": "Object"
+      }
+    }
+  },
+  "notConnectedTo": "Nicht verbunden mit {url}. Mit dem DPV-WLAN verbinden (Standard: DPVControl).",
+  "@notConnectedTo": {
+    "placeholders": {
+      "url": {
+        "type": "Object"
+      }
+    }
+  },
+  "noNewerAppVersion": "Keine neuere App-Version mit APK verfügbar.",
+  "updateCheckFailed": "Update-Prüfung fehlgeschlagen.",
+  "invalidReleaseData": "GitHub hat ungültige Release-Daten geliefert.",
+  "allowInstall": "Erlaube die Installation für DPVControl. Kehre danach zur App zurück und tippe erneut auf „Aktualisieren“.",
+  "updateDownloadFailed": "Update konnte nicht geladen werden.",
+  "appUpdates": "App-Updates",
+  "appVersion": "App-Version",
+  "checkingUpdates": "Suche nach Updates …",
+  "checkUpdates": "Nach Updates suchen",
+  "updateLoading": "DPVControl {version} wird geladen …",
+  "@updateLoading": {
+    "placeholders": {
+      "version": {
+        "type": "Object"
+      }
+    }
+  },
+  "updateAvailable": "DPVControl {version} ist verfügbar.",
+  "@updateAvailable": {
+    "placeholders": {
+      "version": {
+        "type": "Object"
+      }
+    }
+  },
+  "leakTitle": "Wassereinbruch!",
+  "leakFront": "Sensor vorne meldet Wasser",
+  "leakBack": "Sensor hinten meldet Wasser",
+  "alarmStoredFront": "Gespeicherter Alarm: vorne",
+  "alarmStoredBack": "Gespeicherter Alarm: hinten",
+  "alarmStored": "Gespeicherter Alarm",
+  "resetAlarmTitle": "Alarm zurücksetzen?",
+  "resetAlarmMessage": "Nur zurücksetzen, wenn das Gehäuse geprüft und trocken ist.",
+  "leakAlarmResetDone": "Leckalarm zurückgesetzt",
+  "resetLeakAlarm": "Leckalarm zurücksetzen",
+  "highHumidity": "Hohe Luftfeuchtigkeit",
+  "highHumidityText": "Feuchtigkeit im Gehäuse über dem Warnwert. Gehäuse prüfen.",
+  "loggingPaused": "Aufzeichnung pausiert",
+  "loggingPausedText": "Gerätespeicher voll oder nicht verfügbar. Alte Sessions löschen.",
+  "battery": "Akku",
+  "voltage": "Spannung",
+  "inputCurrent": "Eingangsstrom",
+  "drive": "Antrieb",
+  "running": "läuft",
+  "off": "aus",
+  "on": "an",
+  "speed": "Drehzahl",
+  "dutyCycle": "Duty-Cycle",
+  "motorCurrent": "Motorstrom",
+  "motorTemperature": "Motortemperatur",
+  "mosfetTemperature": "MOSFET-Temperatur",
+  "device": "Gerät",
+  "lamp": "Lampe",
+  "lampLevelOf": "Stufe {level} / {max}",
+  "@lampLevelOf": {
+    "placeholders": {
+      "level": {
+        "type": "Object"
+      },
+      "max": {
+        "type": "Object"
+      }
+    }
+  },
+  "beeper": "Piepser",
+  "waterSensors": "Wassersensor vorne / hinten",
+  "wet": "NASS",
+  "dry": "trocken",
+  "environment": "Umgebung",
+  "totalUptime": "Betriebszeit gesamt",
+  "deviceStorage": "Gerätespeicher",
+  "storageUsed": "{used} von {total} belegt",
+  "@storageUsed": {
+    "placeholders": {
+      "used": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "motorStop": "MOTOR STOPP",
+  "motor": "Motor",
+  "slower": "Langsamer",
+  "faster": "Schneller",
+  "setSpeed": "Geschwindigkeit setzen ({percent} %)",
+  "@setSpeed": {
+    "placeholders": {
+      "percent": {
+        "type": "Object"
+      }
+    }
+  },
+  "startMotorPercent": "Motor starten ({percent} %)",
+  "@startMotorPercent": {
+    "placeholders": {
+      "percent": {
+        "type": "Object"
+      }
+    }
+  },
+  "startMotorTitle": "Motor starten?",
+  "startMotorMessage": "Der Antrieb startet mit {percent} %. Sicherstellen, dass der Propeller frei ist.",
+  "@startMotorMessage": {
+    "placeholders": {
+      "percent": {
+        "type": "Object"
+      }
+    }
+  },
+  "lampOff": "Aus",
+  "lampLevel": "Stufe {level}",
+  "@lampLevel": {
+    "placeholders": {
+      "level": {
+        "type": "Object"
+      }
+    }
+  },
+  "beeping": "piept gerade",
+  "beeperSubtitle": "Signaltöne des Geräts",
+  "livePoints": "{count} Messpunkte (live, ca. 1 pro Sekunde)",
+  "@livePoints": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "noConnectionLast": "Keine Verbindung – letzte Messwerte",
+  "notEnoughData": "Noch nicht genug Daten für Diagramme.",
+  "stateOfCharge": "Ladezustand",
+  "current": "Strom",
+  "input": "Eingang",
+  "temperatures": "Temperaturen",
+  "noData": "Keine Daten",
+  "deleteAllTitle": "Alle Sessions löschen?",
+  "deleteAllMessage": "Alle aufgezeichneten Sessions auf dem Gerät werden unwiderruflich gelöscht.",
+  "sessionsDeleted": "{count} Sessions gelöscht",
+  "@sessionsDeleted": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "connectToLoadSessions": "Verbinden, um Sessions zu laden.",
+  "noSessions": "Keine Sessions auf dem Gerät.",
+  "deleteAll": "Alle löschen",
+  "parts": "{count, plural, =1{1 Teil} other{{count} Teile}}",
+  "@parts": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dataPointsParts": "{count} Messpunkte · {parts}",
+  "@dataPointsParts": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      },
+      "parts": {
+        "type": "Object"
+      }
+    }
+  },
+  "truncated": "gekürzt",
+  "exportFailed": "Export fehlgeschlagen: {error}",
+  "@exportFailed": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "shareCsv": "CSV teilen",
+  "summary": "Zusammenfassung",
+  "duration": "Dauer",
+  "pointsTotalChart": "Messpunkte (gesamt / im Diagramm)",
+  "batteryStartEnd": "Akku Start → Ende",
+  "maxInputCurrent": "Max. Eingangsstrom",
+  "maxMotorTemperature": "Max. Motortemperatur",
+  "rebootTitle": "Gerät neu starten?",
+  "rebootMessage": "Der ESP32 startet neu und ist ca. 30 Sekunden nicht erreichbar. Der Motor wird gestoppt.",
+  "restart": "Neustart",
+  "rebootDone": "Neustart ausgelöst",
+  "bridgeTitle": "VESC-Bridge starten?",
+  "bridgeMessage": "Das Gerät startet im Bridge-Modus neu (nur WLAN + VESC-Durchleitung, TCP-Port 65102). Motorsteuerung, Tasten und Aufzeichnung sind dann inaktiv. Aus- und wieder Einschalten kehrt zur normalen Firmware zurück.",
+  "bridgeStarting": "VESC-Bridge startet: {address}",
+  "@bridgeStarting": {
+    "placeholders": {
+      "address": {
+        "type": "Object"
+      }
+    }
+  },
+  "motorRunningStopFirst": "Motor läuft – zuerst stoppen.",
+  "connection": "Verbindung",
+  "homeAddressLabel": "Heimnetz-IP oder Geräteadresse",
+  "homeAddressHelper": "Leer lassen, wenn nur das Geräte-WLAN genutzt wird.",
+  "savedHome": "Gespeichertes Heimnetz: {url}",
+  "@savedHome": {
+    "placeholders": {
+      "url": {
+        "type": "Object"
+      }
+    }
+  },
+  "notConfigured": "nicht eingerichtet",
+  "homePreferred": "Heimnetz wird bevorzugt; sonst wird das Geräte-WLAN verwendet. Die Heimnetz-IP wird auch aus dem Gerätestatus übernommen.",
+  "deviceWifi": "Gerät-WLAN",
+  "savedWifi": "Gespeichertes WLAN",
+  "autoJoin": "WLAN automatisch verbinden",
+  "autoJoinText": "Die App verbindet sich selbst mit dem gespeicherten WLAN.",
+  "changeWifi": "WLAN / Passwort ändern",
+  "setupWifi": "WLAN einrichten",
+  "connectedWith": "Verbunden mit",
+  "uptime": "Laufzeit seit Start",
+  "wifiMode": "WLAN-Modus",
+  "accessPoint": "Access Point",
+  "homeNetwork": "Heimnetz",
+  "maintenance": "Wartung",
+  "startBridge": "VESC-Bridge starten",
+  "rebootDevice": "Gerät neu starten",
+  "reportProblem": "Problem melden",
+  "shareFailed": "Teilen fehlgeschlagen: {error}",
+  "@shareFailed": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "reportCopied": "Bericht in die Zwischenablage kopiert. Im Formular einfügen.",
+  "browserFailed": "Der Browser konnte nicht geöffnet werden.",
+  "howTo": "So geht es",
+  "howToText": "1. \"Dateien teilen\" erstellt den Bericht und die letzte Session. Das funktioniert auch ohne Internet, zum Beispiel im Geräte-WLAN.\n2. \"GitHub-Formular öffnen\" kopiert den Bericht in die Zwischenablage und öffnet das Issue im Browser. Dafür brauchst du Internet und einen GitHub-Account.\n3. Füge den Bericht im Feld \"Device and app information\" ein, lade die geteilten Dateien hoch und beschreibe das Problem.",
+  "preview": "Vorschau",
+  "session": "Session",
+  "willBeSent": "Mitgesendet wird: {name}",
+  "@willBeSent": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "noSessionToSend": "Keine Session vorhanden oder das Gerät ist nicht verbunden.",
+  "shareFiles": "Dateien teilen",
+  "openGithubForm": "GitHub-Formular öffnen",
+  "noSupportedReleases": "Keine unterstützten Releases gefunden.",
+  "firmwareCheckFailed": "Firmware-Suche fehlgeschlagen.",
+  "noNewerFirmware": "Keine neuere offizielle Firmware verfügbar.",
+  "installFirmwareTitle": "Firmware {tag} installieren?",
+  "@installFirmwareTitle": {
+    "placeholders": {
+      "tag": {
+        "type": "Object"
+      }
+    }
+  },
+  "installFirmwareMessage": "Der Controller lädt die Firmware über sein Heim-WLAN und startet neu. Ältere Versionen sind möglicherweise nicht mit den aktuellen Einstellungen kompatibel. Motor gestoppt und Controller eingeschaltet lassen.",
+  "install": "Installieren",
+  "firmwareInstalled": "Firmware installiert. Der Controller startet neu.",
+  "noAutoUpdate": "Diese Firmware unterstützt kein automatisches Update. Öffne die manuelle Update-Seite.",
+  "noControllerReply": "Keine Antwort vom Controller ({error}). Er startet eventuell neu; die installierte Version wird nach dem Verbinden erneut geprüft.",
+  "@noControllerReply": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "manualPageFailed": "Update-Seite konnte nicht geöffnet werden.",
+  "controllerFirmware": "Controller-Firmware",
+  "installed": "Installiert",
+  "firmwareInstalling": "Firmware wird geladen und installiert …",
+  "searching": "Suche läuft …",
+  "checkFirmware": "Nach Firmware suchen",
+  "installFirmwareTag": "Firmware {tag} installieren",
+  "@installFirmwareTag": {
+    "placeholders": {
+      "tag": {
+        "type": "Object"
+      }
+    }
+  },
+  "stopMotorFirst": "Motor zuerst stoppen.",
+  "loadOtherFirmware": "Andere Firmware-Versionen laden",
+  "firmwareVersion": "Firmware-Version",
+  "prerelease": "Vorabversion",
+  "installSelectedFirmware": "Ausgewählte Firmware installieren",
+  "useManualPage": "Für diese Version die manuelle Update-Seite verwenden.",
+  "openManualPage": "Manuelle Update-Seite öffnen",
+  "passwordRequired": "Passwort erforderlich – dieses WLAN ist verschlüsselt",
+  "passwordTooShort": "WPA2-Passwörter haben mindestens 8 Zeichen",
+  "wifiDialogTitle": "WLAN des DPV einrichten",
+  "wifiDialogText": "Wähle das WLAN deines DPV und gib das Passwort ein. Die App merkt es sich und verbindet sich künftig selbst.",
+  "foundNetworks": "Gefundene Netzwerke",
+  "scanAgain": "Neu suchen",
+  "scanNotPossible": "Suche nicht möglich (Standortberechtigung?). Name bitte unten eintragen.",
+  "noNetworks": "Keine Netzwerke gefunden. Name bitte unten eintragen.",
+  "wifiName": "WLAN-Name (SSID)",
+  "password": "Passwort",
+  "passwordOpen": "Passwort (offenes WLAN, leer lassen)",
+  "groupBlocking": "Blockiererkennung",
+  "groupLedBar": "LED-Leiste",
+  "groupDeviceAp": "Gerät-WLAN (Access Point)",
+  "groupStation": "Heimnetz (Station)",
+  "groupSystem": "System",
+  "speedSteps": "Geschwindigkeitsstufen",
+  "minSpeed": "Minimale Geschwindigkeit (Anteil)",
+  "maxRpm": "Maximale Drehzahl",
+  "maxBatteryCurrent": "Max. Batteriestrom",
+  "speedUpTime": "Beschleunigungszeit",
+  "speedDownTime": "Bremszeit",
+  "maxOverload": "Max. Überlastzeit",
+  "standbyAfter": "Standby nach",
+  "jamMin": "Jam-Minimum",
+  "jamThreshold": "Jam-Schwelle",
+  "cellsInSeries": "Zellen in Serie",
+  "ledCount": "Anzahl LEDs",
+  "brightness": "Helligkeit",
+  "brightnessSecond": "Helligkeit (zweite Stufe)",
+  "pwmFrequency": "PWM-Frequenz",
+  "staSsid": "SSID (leer = aus)",
+  "apAutoOff": "WLAN automatisch aus nach (0 = nie)",
+  "apKeepOn": "Access Point auch mit Heimnetz aktiv lassen",
+  "logLevel": "Log-Level (0 Fehler, 1 Info, 2 Debug)",
+  "blinkStart": "Standby-Blinken ab",
+  "blinkDuration": "Standby-Blinken Dauer",
+  "humidityWarn": "Feuchte-Warnung ab (0 = aus, sonst 50–95)",
+  "humidityDelay": "Feuchte-Warnung Verzögerung",
+  "beeperEnabled": "Piepser aktiv",
+  "savedRestart": "Gespeichert. WLAN-Änderungen gelten nach einem Neustart des Geräts.",
+  "settingsSaved": "Einstellungen gespeichert",
+  "factoryTitle": "Werkseinstellungen?",
+  "factoryMessage": "Alle Einstellungen des Geräts werden zurückgesetzt.",
+  "factoryDone": "Werkseinstellungen wiederhergestellt",
+  "integerRequired": "Ganzzahl erforderlich",
+  "humidityRange": "0 (aus) oder 50 – 95",
+  "atLeast": "Mindestens {value}",
+  "@atLeast": {
+    "placeholders": {
+      "value": {
+        "type": "Object"
+      }
+    }
+  },
+  "atMost": "Höchstens {value}",
+  "@atMost": {
+    "placeholders": {
+      "value": {
+        "type": "Object"
+      }
+    }
+  },
+  "numberRequired": "Zahl erforderlich",
+  "maxChars": "Höchstens {count} Zeichen",
+  "@maxChars": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "loadSettings": "Einstellungen laden",
+  "connectToEdit": "Verbinden, um Einstellungen zu bearbeiten.",
+  "saveToDevice": "Auf Gerät speichern",
+  "reloadFromDevice": "Vom Gerät neu laden",
+  "factorySettings": "Werkseinstellungen",
+  "sliderOutOfRange": "Der vorhandene Wert {value} liegt über dem Reglerbereich und bleibt erhalten, bis der Regler verändert wird.",
+  "@sliderOutOfRange": {
+    "placeholders": {
+      "value": {
+        "type": "Object"
+      }
+    }
+  },
+  "lampLevels": "Stufen inkl. „Aus“: {count}",
+  "@lampLevels": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "lampBrightness": "Helligkeit Stufe {level}",
+  "@lampBrightness": {
+    "placeholders": {
+      "level": {
+        "type": "Object"
+      }
+    }
+  },
+  "scanUnavailable": "WLAN-Suche nicht möglich. Verbindung bei Bedarf manuell starten.",
+  "wifiNotFound": "WLAN {ssid} nicht gefunden. Verbindung bei Bedarf manuell starten.",
+  "@wifiNotFound": {
+    "placeholders": {
+      "ssid": {
+        "type": "Object"
+      }
+    }
+  },
+  "wifiJoinFailed": "WLAN {ssid} konnte nicht verbunden werden",
+  "@wifiJoinFailed": {
+    "placeholders": {
+      "ssid": {
+        "type": "Object"
+      }
+    }
+  },
+  "wifiJoinHint": "Verbindung mit \"{ssid}\" fehlgeschlagen. Name und Passwort prüfen.",
+  "@wifiJoinHint": {
+    "placeholders": {
+      "ssid": {
+        "type": "Object"
+      }
+    }
+  },
+  "firmwareUpdateRunning": "Firmware-Update läuft.",
+  "connectionChanged": "Die Geräteverbindung hat sich geändert.",
+  "addressChanged": "Die Geräteadresse hat sich geändert.",
+  "timeout": "Timeout: {host} antwortet nicht",
+  "@timeout": {
+    "placeholders": {
+      "host": {
+        "type": "Object"
+      }
+    }
+  },
+  "noConnectionTo": "Keine Verbindung zu {host} ({error})",
+  "@noConnectionTo": {
+    "placeholders": {
+      "host": {
+        "type": "Object"
+      },
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "connectionError": "Verbindungsfehler: {error}",
+  "@connectionError": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "invalidReply": "Ungültige Antwort vom Gerät",
+  "actionFailed": "Aktion fehlgeschlagen",
+  "notDpvDevice": "Kein DPVControl-Gerät",
+  "sessionUnavailable": "Session nicht verfügbar (HTTP {status})",
+  "@sessionUnavailable": {
+    "placeholders": {
+      "status": {
+        "type": "Object"
+      }
+    }
+  },
+  "noDataRecorded": "Noch keine Daten aufgezeichnet.",
+  "updateNotConfirmed": "Das Gerät hat das Update nicht bestätigt.",
+  "errorFirmwarePage": "Die Adresse der Firmware-Update-Seite ist ungültig.",
+  "errorRepository": "Das GitHub-Repository für App-Updates ist ungültig.",
+  "errorNoInternet": "Für App-Updates ist eine Internetverbindung erforderlich.",
+  "errorNoRelease": "Kein öffentliches App-Release auf GitHub gefunden.",
+  "errorReleaseHttp": "GitHub-Updateprüfung fehlgeschlagen (HTTP {status}).",
+  "@errorReleaseHttp": {
+    "placeholders": {
+      "status": {
+        "type": "Object"
+      }
+    }
+  },
+  "errorInvalidApk": "Das GitHub-Release enthält keine gültige Update-APK.",
+  "errorRedirect": "Die APK wurde auf eine unerwartete Adresse umgeleitet.",
+  "errorIncomplete": "Der APK-Download ist unvollständig oder ungültig.",
+  "errorLocation": "GitHub lieferte eine ungültige Download-Adresse.",
+  "errorDownloadHttp": "APK-Download fehlgeschlagen (HTTP {status}).",
+  "@errorDownloadHttp": {
+    "placeholders": {
+      "status": {
+        "type": "Object"
+      }
+    }
+  },
+  "errorTooManyRedirects": "GitHub hat zu oft beim APK-Download umgeleitet.",
+  "errorNotNewer": "Die APK ist kein neueres Update für diese App.",
+  "errorActivityClosed": "Öffne DPVControl erneut, um das Update zu installieren.",
+  "errorActivityUnavailable": "Android konnte die Seite oder den Dialog nicht öffnen.",
+  "errorActivityBlocked": "Android erlaubt das Öffnen dieser Seite oder dieses Dialogs nicht.",
+  "errorUpdateIo": "Update konnte nicht geladen oder gespeichert werden. Erneut versuchen."
+}

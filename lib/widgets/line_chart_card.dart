@@ -1,5 +1,6 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
+import '../l10n/l10n.dart';
 
 class ChartSeries {
   const ChartSeries(this.label, this.color, this.values);
@@ -164,7 +165,7 @@ class LineChartCard extends StatelessWidget {
                       ),
                     )
                   : Center(
-                      child: Text('Keine Daten',
+                      child: Text(context.l10n.noData,
                           style: theme.textTheme.bodyMedium),
                     ),
             ),

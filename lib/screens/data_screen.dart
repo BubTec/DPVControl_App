@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../state/device_controller.dart';
 import '../widgets/data_charts.dart';
+import '../l10n/l10n.dart';
 
 /// Live charts built from the status polls (seeded with the device's recent log).
 class DataScreen extends StatelessWidget {
@@ -17,8 +18,8 @@ class DataScreen extends StatelessWidget {
       children: [
         Text(
           c.isConnected
-              ? '${data.length} Messpunkte (live, ca. 1 pro Sekunde)'
-              : 'Keine Verbindung – letzte Messwerte',
+              ? context.l10n.livePoints(data.length)
+              : context.l10n.noConnectionLast,
           style: Theme.of(context).textTheme.bodySmall,
         ),
         const SizedBox(height: 8),

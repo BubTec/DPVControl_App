@@ -1,3 +1,5 @@
+import '../l10n/l10n.dart';
+
 double? _num(dynamic v) => v is num ? v.toDouble() : null;
 int _int(dynamic v, [int fallback = 0]) => v is num ? v.toInt() : fallback;
 bool _bool(dynamic v) => v is bool ? v : (v is num ? v != 0 : false);
@@ -296,7 +298,7 @@ class DpvSessionGroup {
     final duration = durationText;
     return '$title${duration.isNotEmpty ? ' · $duration' : ''}'
         '${isCurrent ? ' (Live)' : ''}'
-        '${truncated ? ' (gekürzt)' : ''}';
+        '${truncated ? ' (${l10n.truncated})' : ''}';
   }
 
   String get csvName => number.isNotEmpty

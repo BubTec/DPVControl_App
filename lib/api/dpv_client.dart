@@ -8,6 +8,7 @@ import 'package:http/io_client.dart';
 
 import '../models/dpv_settings.dart';
 import '../models/dpv_status.dart';
+import '../l10n/l10n.dart';
 
 class DpvApiException implements Exception {
   DpvApiException(this.message, {this.statusCode});
@@ -87,7 +88,7 @@ class DpvClient {
   }) {
     return _serialized(() async {
       if (expectedBaseUrl != null && _baseUrl != expectedBaseUrl) {
-        throw DpvApiException('Die Geräteadresse hat sich geändert.');
+        throw DpvApiException(l10n.addressChanged);
       }
       final uri = Uri.parse('$_baseUrl$path');
       final request = http.Request(method, uri);
@@ -109,11 +110,11 @@ class DpvClient {
             await http.Response.fromStream(streamed).timeout(timeout);
         return response;
       } on TimeoutException {
-        throw DpvApiException('Timeout: ${uri.host} antwortet nicht');
+        throw DpvApiException(l10n.timeout(uri.host));
       } on SocketException catch (e) {
-        throw DpvApiException('Keine Verbindung zu ${uri.host} (${e.message})');
+        throw DpvApiException(l10n.noConnectionTo(uri.host, e.message));
       } on http.ClientException catch (e) {
-        throw DpvApiException('Verbindungsfehler: ${e.message}');
+        throw DpvApiException(l10n.connectionError(e.message));
       }
     });
   }
@@ -253,7 +254,7 @@ class DpvClient {
     try {
       return jsonDecode(text);
     } on FormatException {
-      throw DpvApiException('Ungültige Antwort vom Gerät');
+      throw DpvApiException(l10n.invalidReply);
     }
   }
 
@@ -278,10 +279,10 @@ class DpvClient {
       oneWrite: oneWrite,
     ));
     if (json is! Map<String, dynamic>) {
-      throw DpvApiException('Ungültige Antwort vom Gerät');
+      throw DpvApiException(l10n.invalidReply);
     }
     if (json['success'] == false) {
-      throw DpvApiException('${json['error'] ?? 'Aktion fehlgeschlagen'}');
+      throw DpvApiException('${json['error'] ?? l10n.actionFailed}');
     }
     return json;
   }
@@ -289,7 +290,7 @@ class DpvClient {
   Future<DpvStatus> getStatus() async {
     final json = await _get('/api/status', timeout: const Duration(seconds: 4));
     if (json is! Map<String, dynamic>) {
-      throw DpvApiException('Kein DPVControl-Gerät');
+      throw DpvApiException(l10n.notDpvDevice);
     }
     return DpvStatus.fromJson(json);
   }
@@ -364,7 +365,7 @@ class DpvClient {
         'GET', '/api/sessions/${Uri.encodeComponent(filename)}/csv',
         timeout: const Duration(seconds: 90));
     if (r.statusCode != 200) {
-      throw DpvApiException('Session nicht verfügbar (HTTP ${r.statusCode})',
+      throw DpvApiException(l10n.sessionUnavailable(r.statusCode),
           statusCode: r.statusCode);
     }
     return utf8.decode(r.bodyBytes, allowMalformed: true);
@@ -399,7 +400,7 @@ class DpvClient {
               ? ((points.last.timestampMs - points.first.timestampMs) / 1000).round()
               : duration,
       totalDatapoints: total,
-      error: points.isEmpty ? (error ?? 'Noch keine Daten aufgezeichnet.') : null,
+      error: points.isEmpty ? (error ?? l10n.noDataRecorded) : null,
     );
   }
 
@@ -408,7 +409,7 @@ class DpvClient {
   Future<String> getSessionGroupCsv(DpvSessionGroup session) async {
     final parts = session.dataParts;
     if (parts.isEmpty) {
-      throw DpvApiException('Noch keine Daten aufgezeichnet.');
+      throw DpvApiException(l10n.noDataRecorded);
     }
     var header = '';
     final rows = <String>[];
@@ -450,7 +451,7 @@ class DpvClient {
       oneWrite: true,
     );
     if (reply['success'] != true) {
-      throw DpvApiException('Das Gerät hat das Update nicht bestätigt.');
+      throw DpvApiException(l10n.updateNotConfirmed);
     }
   }
 

@@ -9,6 +9,7 @@ import '../widgets/common.dart';
 import '../widgets/firmware_update_card.dart';
 import '../widgets/wifi_setup_dialog.dart';
 import 'report_issue_screen.dart';
+import '../l10n/l10n.dart';
 
 class InfoScreen extends StatefulWidget {
   const InfoScreen({super.key, this.appUpdates});
@@ -42,42 +43,38 @@ class _InfoScreenState extends State<InfoScreen> {
     final c = context.read<DeviceController>();
     final ok = await confirm(
       context,
-      title: 'Gerät neu starten?',
-      message:
-          'Der ESP32 startet neu und ist ca. 30 Sekunden nicht erreichbar. '
-          'Der Motor wird gestoppt.',
-      action: 'Neustart',
+      title: context.l10n.rebootTitle,
+      message: context.l10n.rebootMessage,
+      action: context.l10n.restart,
       destructive: true,
     );
     if (!ok || !mounted) return;
     final error = await c.reboot();
-    if (mounted) reportResult(context, error, 'Neustart ausgelöst');
+    if (mounted) reportResult(context, error, context.l10n.rebootDone);
   }
 
   Future<void> _vescBridge() async {
     final c = context.read<DeviceController>();
     final ok = await confirm(
       context,
-      title: 'VESC-Bridge starten?',
-      message:
-          'Das Gerät startet im Bridge-Modus neu (nur WLAN + VESC-Durchleitung, '
-          'TCP-Port 65102). Motorsteuerung, Tasten und Aufzeichnung sind dann '
-          'inaktiv. Aus- und wieder Einschalten kehrt zur normalen Firmware zurück.',
-      action: 'Starten',
+      title: context.l10n.bridgeTitle,
+      message: context.l10n.bridgeMessage,
+      action: context.l10n.start,
     );
     if (!ok || !mounted || !c.isConnected) return;
     try {
       final port = await c.client.startVescBridge();
       if (mounted) {
         showSnack(context,
-            'VESC-Bridge startet: ${Uri.parse(c.baseUrl).host}:$port');
+            context.l10n
+                .bridgeStarting('${Uri.parse(c.baseUrl).host}:$port'));
       }
     } on DpvApiException catch (e) {
       if (mounted) {
         reportResult(
             context,
             e.statusCode == 409
-                ? 'Motor läuft – zuerst stoppen.'
+                ? context.l10n.motorRunningStopFirst
                 : e.message);
       }
     }
@@ -112,15 +109,16 @@ class _InfoScreenState extends State<InfoScreen> {
           const SizedBox(height: 12),
         ],
         SectionCard(
-          title: 'Verbindung',
+          title: context.l10n.connection,
           child: Column(children: [
             TextField(
               controller: _url,
               keyboardType: TextInputType.url,
-              decoration: const InputDecoration(
-                labelText: 'Heimnetz-IP oder Geräteadresse',
-                helperText: 'Leer lassen, wenn nur das Geräte-WLAN genutzt wird.',
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                labelText: context.l10n.homeAddressLabel,
+                helperText: context.l10n.homeAddressHelper,
+                helperMaxLines: 2,
+                border: const OutlineInputBorder(),
               ),
               onSubmitted: (v) => c.setHomeUrl(v),
             ),
@@ -129,7 +127,7 @@ class _InfoScreenState extends State<InfoScreen> {
               Expanded(
                 child: FilledButton(
                   onPressed: () => c.setHomeUrl(_url.text),
-                  child: const Text('Speichern und verbinden'),
+                  child: Text(context.l10n.saveAndConnect),
                 ),
               ),
               const SizedBox(width: 8),
@@ -138,13 +136,13 @@ class _InfoScreenState extends State<InfoScreen> {
                   _url.clear();
                   c.setHomeUrl('');
                 },
-                child: const Text('Löschen'),
+                child: Text(context.l10n.delete),
               ),
             ]),
             const SizedBox(height: 8),
-            Text('Gespeichertes Heimnetz: ${c.homeUrl.isEmpty ? "nicht eingerichtet" : c.homeUrl}\n'
-                'Heimnetz wird bevorzugt; sonst wird das Geräte-WLAN verwendet. '
-                'Die Heimnetz-IP wird auch aus dem Gerätestatus übernommen.'),
+            Text(
+                '${context.l10n.savedHome(c.homeUrl.isEmpty ? context.l10n.notConfigured : c.homeUrl)}\n'
+                '${context.l10n.homePreferred}'),
             if (c.lastError != null && !c.isConnected) ...[
               const SizedBox(height: 8),
               Text(c.lastError!,
@@ -154,18 +152,17 @@ class _InfoScreenState extends State<InfoScreen> {
         ),
         const SizedBox(height: 12),
         SectionCard(
-          title: 'Gerät-WLAN',
+          title: context.l10n.deviceWifi,
           child: Column(children: [
             ValueTile(
-              label: 'Gespeichertes WLAN',
-              value: c.wifiConfigured ? c.wifiSsid : 'nicht eingerichtet',
+              label: context.l10n.savedWifi,
+              value: c.wifiConfigured ? c.wifiSsid : context.l10n.notConfigured,
               icon: Icons.wifi,
             ),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text('WLAN automatisch verbinden'),
-              subtitle: const Text(
-                  'Die App verbindet sich selbst mit dem gespeicherten WLAN.'),
+              title: Text(context.l10n.autoJoin),
+              subtitle: Text(context.l10n.autoJoinText),
               value: c.autoJoinWifi,
               onChanged: c.wifiConfigured
                   ? (v) => c.setWifi(
@@ -180,8 +177,8 @@ class _InfoScreenState extends State<InfoScreen> {
               child: FilledButton.icon(
                 icon: const Icon(Icons.wifi_password),
                 label: Text(c.wifiConfigured
-                    ? 'WLAN / Passwort ändern'
-                    : 'WLAN einrichten'),
+                    ? context.l10n.changeWifi
+                    : context.l10n.setupWifi),
                 onPressed: () => showWifiSetupDialog(context, c),
               ),
             ),
@@ -189,21 +186,21 @@ class _InfoScreenState extends State<InfoScreen> {
         ),
         const SizedBox(height: 12),
         SectionCard(
-          title: 'Gerät',
+          title: context.l10n.device,
           child: Column(children: [
             ValueTile(label: 'Firmware', value: c.version?.version ?? '–'),
             const SizedBox(height: 6),
-            ValueTile(label: 'Verbunden mit', value: c.baseUrl),
+            ValueTile(label: context.l10n.connectedWith, value: c.baseUrl),
             if (c.isConnected) ...[
               const SizedBox(height: 6),
-              ValueTile(label: 'Laufzeit seit Start', value: _uptime(s.uptimeMs ~/ 1000)),
+              ValueTile(label: context.l10n.uptime, value: _uptime(s.uptimeMs ~/ 1000)),
               const SizedBox(height: 6),
-              ValueTile(label: 'WLAN-Modus', value: _dash(s.wifiMode)),
+              ValueTile(label: context.l10n.wifiMode, value: _dash(s.wifiMode)),
               const SizedBox(height: 6),
-              ValueTile(label: 'Access Point', value: '${_dash(s.apStatus)} (${_dash(s.apIp)})'),
+              ValueTile(label: context.l10n.accessPoint, value: '${_dash(s.apStatus)} (${_dash(s.apIp)})'),
               const SizedBox(height: 6),
               ValueTile(
-                  label: 'Heimnetz',
+                  label: context.l10n.homeNetwork,
                   value: s.staSsid.isEmpty
                       ? '–'
                       : '${s.staSsid}: ${_dash(s.staStatus)} ${s.staIp}'),
@@ -216,13 +213,13 @@ class _InfoScreenState extends State<InfoScreen> {
           const SizedBox(height: 12),
         ],
         SectionCard(
-          title: 'Wartung',
+          title: context.l10n.maintenance,
           child: Column(children: [
             SizedBox(
               width: double.infinity,
               child: OutlinedButton.icon(
                 icon: const Icon(Icons.usb),
-                label: const Text('VESC-Bridge starten'),
+                label: Text(context.l10n.startBridge),
                 onPressed: c.isConnected ? _vescBridge : null,
               ),
             ),
@@ -231,7 +228,7 @@ class _InfoScreenState extends State<InfoScreen> {
               width: double.infinity,
               child: OutlinedButton.icon(
                 icon: const Icon(Icons.restart_alt),
-                label: const Text('Gerät neu starten'),
+                label: Text(context.l10n.rebootDevice),
                 onPressed: c.isConnected ? _reboot : null,
               ),
             ),
@@ -240,7 +237,7 @@ class _InfoScreenState extends State<InfoScreen> {
               width: double.infinity,
               child: OutlinedButton.icon(
                 icon: const Icon(Icons.bug_report_outlined),
-                label: const Text('Problem melden'),
+                label: Text(context.l10n.reportProblem),
                 onPressed: () => Navigator.push(
                   context,
                   MaterialPageRoute<void>(
