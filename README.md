@@ -4,7 +4,7 @@
 
 Android app (Flutter) for remote control and monitoring of the DPVControl
 controller (Diver Propulsion Vehicle). The app uses the device's REST API
-(`docs/api-specification.yaml`, API 1.12.0).
+(`docs/api-specification.yaml`, API 1.15.0).
 
 The app's user interface is available in German and English. The language can be
 switched under **Setup**; until then the app follows the device language (German,
