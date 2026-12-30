@@ -1,123 +1,122 @@
 # DPVControl App
 
-Android-App (Flutter) zur Fernsteuerung und Überwachung des DPVControl-Controllers
-(Diver Propulsion Vehicle). Die App spricht die REST-API des Geräts an
-(`docs/api-specification.yaml`, Stand API 1.12.0).
+Android app (Flutter) for remote control and monitoring of the DPVControl
+controller (Diver Propulsion Vehicle). The app uses the device's REST API
+(`docs/api-specification.yaml`, API 1.12.0).
 
-## Funktionen
+The app's user interface is currently in German. Where this document refers to a
+German button or menu label, the English meaning is given in parentheses.
 
-- **Status**: Akku, Spannung/Strom, Drehzahl, Temperaturen, Wassersensoren, Leck-/Feuchtewarnung, Gerätespeicher
-- **Remote**: Motor starten/stoppen/Geschwindigkeit (%), schneller/langsamer, Lampenstufen, Piepser, großer Stopp-Button
-- **Daten**: Live-Diagramme (Spannung, Ladezustand, Strom, eRPM, Duty, Temperaturen)
-- **Sessions**: Sessions des Geräts auflisten, Diagramme ansehen, CSV teilen, alle löschen
-- **Setup**: alle Geräteeinstellungen bearbeiten (Werte werden gegen die API-Grenzen geprüft), Werkseinstellungen
-  und prozentuale Helligkeitsregler für die LED-Leiste wie in der Weboberfläche
-- **Info**: Geräteadresse, WLAN-Status, Neustart, VESC-Bridge-Modus, App- und Firmware-Updates, Problem melden (Bericht und letzte Session teilen, vorausgefülltes GitHub-Issue öffnen)
+## Features
 
-## Verbindung
+- **Status**: battery, voltage/current, motor speed, temperatures, water sensors, leak/humidity warnings, device storage
+- **Remote**: start/stop the motor, set speed (%), faster/slower, lamp levels, beeper, large stop button
+- **Data**: live charts (voltage, state of charge, current, eRPM, duty, temperatures)
+- **Sessions**: list the sessions stored on the device, view charts, share CSV files, delete all
+- **Setup**: edit all device settings (values are checked against the API limits), factory reset,
+  and percentage brightness sliders for the LED bar as in the web interface
+- **Info**: device address, WiFi status, restart, VESC bridge mode, app and firmware updates, problem reporting (share the report and the latest session, open a prefilled GitHub issue)
 
-Das Gerät muss für den Heimnetz-Betrieb im Tab *Setup* mit dem Heim-WLAN
-verbunden werden. Seine IP lässt sich im Tab *Info* eintragen; zeigt das Gerät
-sie bei einer Verbindung über sein eigenes WLAN an, merkt die App sie sich
-automatisch. Bei einer neuen Verbindung versucht die App zuerst die gespeicherte
-Heimnetzadresse und fällt sonst auf das Geräte-WLAN zurück (Standard-SSID
-`DPVControl`, Adresse `http://4.3.2.1`). Ein WLAN-Wechsel kann unter Android
-eine Bestätigung erfordern. Automatische Verbindungsversuche öffnen den Android-
-Dialog nur, wenn das gespeicherte WLAN bei der Suche gefunden wurde. Ist die
-Suche nicht möglich, kann die Verbindung über **Erneut** manuell gestartet
-werden. Ändert sich die Heimnetz-IP, muss sie gegebenenfalls
-erneut eingetragen oder über das Geräte-WLAN übernommen werden; ein Netzwerkscan
-findet nicht statt. Eine feste DHCP-Zuordnung im Router vermeidet IP-Wechsel.
+## Connection
 
-Die Firmware bearbeitet immer nur eine Anfrage; die App serialisiert deshalb alle Requests.
+For home network operation, the device has to be connected to your home WiFi in
+the *Setup* tab. Its IP address can be entered in the *Info* tab; if the device
+reports it while you are connected through its own WiFi, the app remembers it
+automatically. On a new connection, the app first tries the stored home network
+address and otherwise falls back to the device WiFi (default SSID `DPVControl`,
+address `http://4.3.2.1`). Android may ask you to confirm a WiFi change.
+Automatic connection attempts only open the Android dialog if the stored WiFi
+was found during the scan. If scanning is not possible, the connection can be
+started manually with **Erneut** (Retry). If the home network IP changes, you
+may have to enter it again or pick it up through the device WiFi; the app does
+not scan the network. A fixed DHCP assignment in your router avoids IP changes.
 
-## Controller-Firmware aktualisieren
+The firmware only handles one request at a time, so the app serializes all
+requests.
 
-Unter **Info → Controller-Firmware** prüft die App ab Firmware 3.0.8 auf
-neuere stabile DPVControl-Releases. Nach Bestätigung lädt der Controller
-`firmware.bin` selbst über sein Heim-WLAN mit Internetzugang, installiert die
-Firmware und startet neu. Die Handy-App wird dabei nicht aktualisiert.
-Über **Andere Firmware-Versionen laden** können auch frühere Releases oder
-Vorabversionen ausgewählt werden. Ältere Firmware ist möglicherweise nicht mit
-den aktuellen Einstellungen kompatibel.
+## Updating the controller firmware
 
-Für ältere Firmware oder Entwicklungsstände ohne automatische Update-Funktion
-öffnet **Manuelle Update-Seite öffnen** das Upload-Formular des Controllers
-im Browser. Das Handy muss dafür mit dem Heimnetz oder dem Geräte-WLAN
-verbunden sein.
+With firmware 3.0.8 or newer, the app checks for newer stable DPVControl
+releases under **Info → Controller-Firmware** (controller firmware). After
+confirmation, the controller downloads `firmware.bin` itself through its home
+WiFi with internet access, installs the firmware and restarts. This does not
+update the phone app. Earlier releases and pre-releases can be selected through
+**Andere Firmware-Versionen laden** (load other firmware versions). Older
+firmware may not be compatible with the current settings.
 
-## Android-App-Updates veröffentlichen
+For older firmware or development builds without automatic updates,
+**Manuelle Update-Seite öffnen** (open manual update page) opens the
+controller's upload form in the browser. The phone has to be connected to the
+home network or the device WiFi for this.
 
-GitHub Actions baut und testet die App, wenn ein Push auf `main` den App-Code,
-Android-Dateien, Assets oder Abhängigkeiten ändert. Der Workflow stellt
-`app-release.apk` im jeweiligen Lauf unter **Artifacts** bereit. Unter
-**Actions → Build and publish APK → Run workflow** lässt sich auch manuell
-eine Test-APK bauen.
+## Publishing Android app updates
 
-Die App prüft beim Start und beim Zurückkehren in die App, ob ein neueres
-stabiles GitHub-Release mit `app-release.apk` verfügbar ist. Unter
-**Info → App-Updates** lässt sich die Suche auch manuell starten. Über
-**Aktualisieren** lädt die App die APK herunter und öffnet den Android-Installer.
-Falls Android zuerst die Installation aus dieser Quelle freigeben lässt, nach
-der Freigabe zur App zurückkehren und erneut auf **Aktualisieren** tippen.
+GitHub Actions builds and tests the app when a push to `main` changes the app
+code, Android files, assets or dependencies. The workflow provides
+`app-release.apk` under **Artifacts** of the respective run. A test APK can also
+be built manually via **Actions → Build and publish APK → Run workflow**.
 
-1. In GitHub Actions die Secrets `APK_KEYSTORE_BASE64` (Keystore als Base64),
-   `APK_KEYSTORE_PASSWORD`, `APK_KEY_ALIAS` und `APK_KEY_PASSWORD` hinterlegen.
-   Für alle Releases denselben Signaturschlüssel verwenden. Bisherige Builds
-   mit einem anderen Schlüssel lassen sich nicht direkt durch das erste
-   Release ersetzen; bei einer nötigen Neuinstallation gehen lokale App-Daten
-   verloren.
-2. Der Workflow veröffentlicht standardmäßig im Quell-Repository. Ist dieses
-   privat, die Actions-Variable `APK_RELEASE_REPOSITORY` auf ein öffentliches
-   Release-Repository (`Owner/Repo`) setzen. Zusätzlich `APK_RELEASE_TOKEN` als
-   Actions-Secret mit Schreibzugriff auf **Contents** dieses Release-Repositorys
-   hinterlegen. Dort werden nur das Release und die APK veröffentlicht.
-3. Ein Push mit App-Änderungen nach `main` startet den Workflow. Er erhöht
-   automatisch Patch-Version und Android-Buildnummer anhand der GitHub-Actions-
-   Laufnummer gegenüber der Basisversion in `pubspec.yaml`. Die erzeugte Version
-   gilt für die APK und das Release; die Datei im Repository bleibt unverändert.
-   Ein erneut gestarteter Lauf behält dieselbe Laufnummer und Version.
-   Mit eingerichteter Signatur erstellt der Workflow das Release mit
-   `app-release.apk`. Bestehende Releases werden nicht überschrieben.
-   Alternativ einen Versions-Tag `vMAJOR.MINOR.PATCH` pushen oder den
-   Workflow auf `main` mit **Publish a signed release from main** starten.
-   Ohne Signatur-Secrets liefern Pushes auf `main` und Versionstags nur eine
-   Test-APK unter **Artifacts**.
+On startup and when you return to it, the app checks whether a newer stable
+GitHub release with `app-release.apk` is available. The check can also be
+started manually under **Info → App-Updates**. **Aktualisieren** (Update)
+downloads the APK and opens the Android installer. If Android first asks you to
+allow installations from this source, return to the app after granting the
+permission and tap **Aktualisieren** again.
 
-## Entwicklung
+1. In GitHub Actions, add the secrets `APK_KEYSTORE_BASE64` (keystore as
+   Base64), `APK_KEYSTORE_PASSWORD`, `APK_KEY_ALIAS` and `APK_KEY_PASSWORD`.
+   Use the same signing key for all releases. Earlier builds signed with a
+   different key cannot be replaced directly by the first release; if a
+   reinstallation is required, local app data is lost.
+2. By default, the workflow publishes to the source repository. If that
+   repository is private, set the Actions variable `APK_RELEASE_REPOSITORY` to a
+   public release repository (`Owner/Repo`). Also add `APK_RELEASE_TOKEN` as an
+   Actions secret with write access to **Contents** of that release repository.
+   Only the release and the APK are published there.
+3. A push with app changes to `main` starts the workflow. It automatically
+   increases the patch version and the Android build number by the GitHub
+   Actions run number, relative to the base version in `pubspec.yaml`. The
+   resulting version applies to the APK and the release; the file in the
+   repository stays unchanged. A rerun keeps the same run number and version.
+   With signing configured, the workflow creates the release with
+   `app-release.apk`. Existing releases are not overwritten. Alternatively, push
+   a version tag `vMAJOR.MINOR.PATCH` or run the workflow on `main` with
+   **Publish a signed release from main**. Without the signing secrets, pushes
+   to `main` and version tags only produce a test APK under **Artifacts**.
+
+## Development
 
 ```powershell
 flutter pub get
 flutter analyze
 flutter test
 flutter build apk --release   # build/app/outputs/flutter-apk/app-release.apk
-flutter run                   # Gerät per USB
+flutter run                   # device via USB
 ```
 
-Für die Entwicklung wird Flutter 3.50.4 oder neuer empfohlen. Unter Windows
-muss der Entwicklermodus aktiv sein (Symlinks für Plugins).
+Flutter 3.50.4 or newer is recommended for development. On Windows, developer
+mode has to be enabled (symlinks for plugins).
 
-Die schreibgeschützten Integrationstests laufen auf einem angeschlossenen
-Android-Gerät oder Emulator gegen einen ausdrücklich angegebenen Controller
-oder Scooter-Emulator:
+The read-only integration tests run on a connected Android device or emulator
+against an explicitly specified controller or scooter emulator:
 
 ```sh
 flutter test integration_test/device_read_only_test.dart \
   --dart-define=DPV_TEST_URL='http://<host>:<port>'
 ```
 
-Die Tests lesen Status, Version, Einstellungen, Daten und Sessions; sie senden
-keine Steuerbefehle und ändern keine Geräteeinstellungen. Ohne `DPV_TEST_URL`
-werden sie übersprungen. Flutter installiert dafür einen Test-Build der App und
-deinstalliert ihn standardmäßig nach dem Test; verwende deshalb ein Testgerät
-oder einen Emulator und sichere gegebenenfalls zuvor lokale App-Daten.
+The tests read status, version, settings, data and sessions; they send no
+control commands and change no device settings. Without `DPV_TEST_URL` they are
+skipped. Flutter installs a test build of the app for this and uninstalls it
+after the test by default, so use a test device or an emulator and back up local
+app data first if necessary.
 
-## Aufbau
+## Project structure
 
 ```
-lib/api/      HTTP-Client (serialisiert, Timeouts, Fehlertexte)
-lib/models/   Status, Datenpunkte, Sessions, Settings (JSON-Map, unbekannte Felder bleiben erhalten)
-lib/state/    DeviceController (Verbindung, Polling, Befehle)
-lib/screens/  Status, Remote, Daten, Sessions, Setup, Info
-android/      Kotlin: WLAN-Binding (MethodChannel), Cleartext-HTTP erlaubt
+lib/api/      HTTP client (serialized, timeouts, error messages)
+lib/models/   status, data points, sessions, settings (JSON map, unknown fields are preserved)
+lib/state/    DeviceController (connection, polling, commands)
+lib/screens/  Status, Remote, Data, Sessions, Setup, Info
+android/      Kotlin: WiFi binding (MethodChannel), cleartext HTTP allowed
 ```
